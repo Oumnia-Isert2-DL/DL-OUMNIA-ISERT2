@@ -1,5 +1,6 @@
-# Dataset stays local; see docs/DATASET.md to reproduce the download.
-/dataset/
+# Dataset PNGs use Git LFS; download caches remain local.
+dataset/**/.cache/
+dataset/**/*.metadata
 
 # Python environments and generated files
 .venv/
