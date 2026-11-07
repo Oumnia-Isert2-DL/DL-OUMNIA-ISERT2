@@ -1,0 +1,42 @@
+# Dataset stays local; see docs/DATASET.md to reproduce the download.
+/dataset/
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vscode/
+.idea/
+
+# Download caches, training artifacts, and generated outputs
+.cache/
+/checkpoints/
+/runs/
+/wandb/
+/outputs/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
