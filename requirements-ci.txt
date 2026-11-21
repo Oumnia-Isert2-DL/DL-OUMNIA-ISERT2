@@ -1,0 +1,3 @@
+# Lightweight CI tools only; training dependencies belong in a separate file.
+pytest==9.2.0
+ruff==0.17.6
