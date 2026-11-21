@@ -1,0 +1,42 @@
+{
+  "contract_id": "earth-adapter-isprs-raw-ids-1-to-6-v1",
+  "status": "verified_published_loading_contract",
+  "dataset_repository": "wsdwJohn1231/Geo_dataset",
+  "dataset_revision": "a04586162b90dffd44dafa01fc558f4427682302",
+  "raw_classes": {
+    "1": "impervious_surface",
+    "2": "building",
+    "3": "low_vegetation",
+    "4": "tree",
+    "5": "car",
+    "6": "clutter"
+  },
+  "target_mapping": {"1": 2, "2": 0, "3": 1, "4": 1, "5": 255, "6": 255},
+  "source_zero_and_255": "ignore",
+  "target_classes": ["Buildings", "Vegetation", "Roads / paved surfaces"],
+  "target_colors": ["#2776D2", "#28A65A", "#888F99"],
+  "reasoning": "The publisher config selects the stock ISPRSDataset and LoadAnnotations(reduce_zero_label=True). The versioned ISPRSDataset class metadata gives the order of reduced classes, and the versioned loader turns raw ID n (1..6) into index n-1. This establishes the numeric mapping through the published annotation loading contract, without inferring semantics from grayscale intensities. The separate publisher model config has six outputs. The mirror's observed IDs and converter scene lists corroborate this contract.",
+  "verification_limit": "This verifies the published loading contract, not a manual survey of annotation correctness. The publisher's exact installed MMSegmentation build is not pinned; the explicit dependency is MMSegmentation >=1.0.0, whose stock ISPRSDataset order is checked here at v1.0.0. The sparse Hugging Face card alone was insufficient in Phase 1A.",
+  "sources": [
+    {
+      "role": "publisher Potsdam dataset type and zero-label policy",
+      "url": "https://raw.githubusercontent.com/VisionXLab/Earth-Adapter/49a8ff8d68f516bae2e579082c574dde31207129/configs/_base_/SS_dataset/potsdam.py",
+      "sha256": "ee1087872b50139513e275e3ed041d88f643ae6e51f0472af6f2f1fcb17365a8"
+    },
+    {
+      "role": "publisher six-output model configuration (read only; not instantiated)",
+      "url": "https://raw.githubusercontent.com/VisionXLab/Earth-Adapter/49a8ff8d68f516bae2e579082c574dde31207129/configs/SS/dinov2/earth_adapter/potsdam.py",
+      "sha256": "1e24494dcf1e4c89d2a639b8b96647d3075d322c649f3d77e52af4d58f7e1ad1"
+    },
+    {
+      "role": "official stock ISPRSDataset reduced class order",
+      "url": "https://raw.githubusercontent.com/open-mmlab/mmsegmentation/v1.0.0/mmseg/datasets/isprs.py",
+      "sha256": "d43fef5a49485216f80c3e247eaa87be949abcec4ba96cf8d3c8404a91231373"
+    },
+    {
+      "role": "official LoadAnnotations raw-ID reduction implementation",
+      "url": "https://raw.githubusercontent.com/open-mmlab/mmsegmentation/v1.0.0/mmseg/datasets/transforms/loading.py",
+      "sha256": "0b626c79970c43cfccf7c82975ec47745ddcdb7baa12a28c571d880ba2d9ab72"
+    }
+  ]
+}

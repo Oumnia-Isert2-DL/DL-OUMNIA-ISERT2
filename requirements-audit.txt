@@ -1,0 +1,2 @@
+# Read-only raster inspection; no NumPy, PyTorch, or geospatial stack required.
+Pillow==13.0.0

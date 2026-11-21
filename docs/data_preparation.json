@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "label_contract": "earth-adapter-isprs-raw-ids-1-to-6-v1",
+  "label_contract_sha256": "d388ecf8d4d4b96b4f022989e40c15cea68258f4dcd08f9bf35c1d1a58ba5790",
+  "target_classes": [
+    "Buildings",
+    "Vegetation",
+    "Roads / paved surfaces"
+  ],
+  "mapping": {
+    "1": 2,
+    "2": 0,
+    "3": 1,
+    "4": 1,
+    "5": 255,
+    "6": 255
+  },
+  "ignore_index": 255,
+  "patch_size": 128,
+  "training_seed": 42,
+  "source_audit_sha256": "02107fb2db5b6ab44815664490299a86d7822fa95483f464ccf10188f12c6cf1",
+  "source_validation": {
+    "audit_content_fingerprint_sha256": "0d852d691638f66c070e66b6e8779b8ec5b1bb0c51f94db1e995d403d79637ad",
+    "overlapping_crop_pairs_checked": 988,
+    "overlap_rgb_and_masks_consistent": true,
+    "duplicate_scene_groups": []
+  },
+  "scene_assignments": {
+    "2_10": "val",
+    "2_11": "val",
+    "2_12": "excluded",
+    "2_13": "test",
+    "2_14": "test",
+    "3_10": "val",
+    "3_11": "val",
+    "3_12": "excluded",
+    "3_13": "test",
+    "3_14": "test",
+    "4_10": "excluded",
+    "4_11": "excluded",
+    "4_12": "excluded",
+    "4_13": "excluded",
+    "4_14": "excluded",
+    "4_15": "excluded",
+    "5_10": "train",
+    "5_11": "train",
+    "5_12": "train",
+    "5_13": "train",
+    "5_14": "train",
+    "5_15": "train",
+    "6_10": "train",
+    "6_11": "train",
+    "6_12": "train",
+    "6_13": "train",
+    "6_14": "train",
+    "6_15": "train",
+    "6_7": "train",
+    "6_8": "train",
+    "6_9": "train",
+    "7_10": "train",
+    "7_11": "train",
+    "7_12": "train",
+    "7_13": "train",
+    "7_7": "train",
+    "7_8": "train",
+    "7_9": "train"
+  },
+  "duplicate_scene_groups": [],
+  "split_methodology": {
+    "method": "T-shaped grid blocks with one excluded scene band between active partitions",
+    "targets": {
+      "train": 24,
+      "val": 7,
+      "test": 7
+    },
+    "minimum": {
+      "train": 12,
+      "val": 4,
+      "test": 4
+    },
+    "candidate_count": 30,
+    "rule": {
+      "axis": "row",
+      "cut": 3,
+      "train_high": true,
+      "secondary_cut": 11,
+      "swap_val_test": false
+    },
+    "selection_priority": [
+      "isolation and three-class presence",
+      "retained scene count",
+      "squared deviation from preferred scene counts",
+      "class-balance divergence",
+      "fixed tie order"
+    ],
+    "top_candidates": [
+      {
+        "scene_counts": {
+          "val": 4,
+          "excluded": 8,
+          "test": 4,
+          "train": 22
+        },
+        "retained": 30,
+        "allocation_error": 22,
+        "balance_divergence": 0.367538525304,
+        "rule": {
+          "axis": "row",
+          "cut": 3,
+          "train_high": true,
+          "secondary_cut": 11,
+          "swap_val_test": false
+        }
+      },
+      {
+        "scene_counts": {
+          "test": 4,
+          "excluded": 8,
+          "val": 4,
+          "train": 22
+        },
+        "retained": 30,
+        "allocation_error": 22,
+        "balance_divergence": 0.367538525304,
+        "rule": {
+          "axis": "row",
+          "cut": 3,
+          "train_high": true,
+          "secondary_cut": 11,
+          "swap_val_test": true
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "val": 8,
+          "test": 6
+        },
+        "retained": 30,
+        "allocation_error": 66,
+        "balance_divergence": 0.319751110405,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 10,
+          "swap_val_test": false
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "test": 8,
+          "val": 6
+        },
+        "retained": 30,
+        "allocation_error": 66,
+        "balance_divergence": 0.319751110405,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 10,
+          "swap_val_test": true
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "test": 8,
+          "val": 6
+        },
+        "retained": 30,
+        "allocation_error": 66,
+        "balance_divergence": 0.347385014938,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 9,
+          "swap_val_test": false
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "val": 8,
+          "test": 6
+        },
+        "retained": 30,
+        "allocation_error": 66,
+        "balance_divergence": 0.347385014938,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 9,
+          "swap_val_test": true
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "val": 10,
+          "test": 4
+        },
+        "retained": 30,
+        "allocation_error": 82,
+        "balance_divergence": 0.247786426015,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 11,
+          "swap_val_test": false
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "test": 10,
+          "val": 4
+        },
+        "retained": 30,
+        "allocation_error": 82,
+        "balance_divergence": 0.247786426015,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 11,
+          "swap_val_test": true
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "test": 10,
+          "val": 4
+        },
+        "retained": 30,
+        "allocation_error": 82,
+        "balance_divergence": 0.327699414477,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 8,
+          "swap_val_test": false
+        }
+      },
+      {
+        "scene_counts": {
+          "train": 16,
+          "excluded": 8,
+          "val": 10,
+          "test": 4
+        },
+        "retained": 30,
+        "allocation_error": 82,
+        "balance_divergence": 0.327699414477,
+        "rule": {
+          "axis": "row",
+          "cut": 4,
+          "train_high": false,
+          "secondary_cut": 8,
+          "swap_val_test": true
+        }
+      }
+    ],
+    "geographic_independence_proven": false,
+    "limitation": "Grid relationships are documented; world coordinates, metric buffer distances and global independence are unverified."
+  },
+  "ownership": "first source crop ordered by scene,y0,x0,path owns each source pixel; evaluation masks all other coverage with 255",
+  "summary": {
+    "train": {
+      "scenes": [
+        "5_10",
+        "5_11",
+        "5_12",
+        "5_13",
+        "5_14",
+        "5_15",
+        "6_10",
+        "6_11",
+        "6_12",
+        "6_13",
+        "6_14",
+        "6_15",
+        "6_7",
+        "6_8",
+        "6_9",
+        "7_10",
+        "7_11",
+        "7_12",
+        "7_13",
+        "7_7",
+        "7_8",
+        "7_9"
+      ],
+      "scene_count": 22,
+      "original_pairs": 3168,
+      "raw_target_counts": [
+        241650004,
+        254336872,
+        274576363,
+        59908953
+      ],
+      "owned_target_counts": [
+        230538813,
+        243037006,
+        262365359,
+        56058822
+      ],
+      "owned_ignored_percent": 7.078134090909091,
+      "full_grid_virtual_patches": 50688,
+      "owned_grid_virtual_patches": 48598,
+      "supervised_source_pairs": 3133
+    },
+    "val": {
+      "scenes": [
+        "2_10",
+        "2_11",
+        "3_10",
+        "3_11"
+      ],
+      "scene_count": 4,
+      "original_pairs": 576,
+      "raw_target_counts": [
+        21749781,
+        80719570,
+        35376535,
+        13149058
+      ],
+      "owned_target_counts": [
+        20561007,
+        77275008,
+        33579990,
+        12583995
+      ],
+      "owned_ignored_percent": 8.738885416666667,
+      "full_grid_virtual_patches": 9216,
+      "owned_grid_virtual_patches": 8836,
+      "supervised_source_pairs": 574
+    },
+    "test": {
+      "scenes": [
+        "2_13",
+        "2_14",
+        "3_13",
+        "3_14"
+      ],
+      "scene_count": 4,
+      "original_pairs": 576,
+      "raw_target_counts": [
+        27087948,
+        86595240,
+        32595270,
+        4716486
+      ],
+      "owned_target_counts": [
+        25921496,
+        82611304,
+        31015863,
+        4451337
+      ],
+      "owned_ignored_percent": 3.09120625,
+      "full_grid_virtual_patches": 9216,
+      "owned_grid_virtual_patches": 8836,
+      "supervised_source_pairs": 576
+    },
+    "excluded": {
+      "scenes": [
+        "2_12",
+        "3_12",
+        "4_10",
+        "4_11",
+        "4_12",
+        "4_13",
+        "4_14",
+        "4_15"
+      ],
+      "scene_count": 8,
+      "original_pairs": 1152,
+      "raw_target_counts": [
+        78119805,
+        124465064,
+        81271378,
+        18133641
+      ],
+      "owned_target_counts": [
+        74408503,
+        118560968,
+        77583754,
+        17446775
+      ],
+      "owned_ignored_percent": 6.057907986111111,
+      "full_grid_virtual_patches": 18432,
+      "owned_grid_virtual_patches": 17672,
+      "supervised_source_pairs": 1149
+    }
+  },
+  "manifest_sha256": "ab4eda270391929cc592d75bda0f0bf05224ffdabf170557fcbbfbacda033383"
+}

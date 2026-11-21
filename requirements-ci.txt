@@ -1,3 +1,4 @@
-# Lightweight CI tools only; training dependencies belong in a separate file.
+# Tests and CPU data preparation only; no CUDA packages or model weights.
 pytest==9.2.0
 ruff==0.17.6
+-r requirements-data.txt

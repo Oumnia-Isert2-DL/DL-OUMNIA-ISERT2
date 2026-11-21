@@ -1,0 +1,2479 @@
+{
+  "schema_version": 1,
+  "dataset_root": "C:/Users/Nadelta/Documents/5G DL/dataset/Potsdam_Dataset/potsdamRGB",
+  "software": {
+    "python": "3.11.0rc1",
+    "pillow": "13.0.0"
+  },
+  "settings": {
+    "max_files_per_group": null,
+    "max_unique_values": 4096,
+    "max_image_pixels": 64000000
+  },
+  "groups": {
+    "img_dir/train": {
+      "directory": "img_dir/train",
+      "raster_files_found": 3456,
+      "files_attempted": 3456,
+      "files_decoded": 3456,
+      "pixels_decoded": 905969664,
+      "status_counts": {
+        "ok": 3456
+      },
+      "dimensions_width_height": {
+        "512x512": 3456
+      },
+      "modes": {
+        "RGB": 3456
+      },
+      "formats": {
+        "PNG": 3456
+      },
+      "channel_counts": {
+        "3": 3456
+      },
+      "png_bit_depths": {
+        "8": 3456
+      },
+      "other_files": [],
+      "symlinks_not_followed": [],
+      "examples": [
+        {
+          "path": "img_dir/train/2_10_0_0_512_512.png",
+          "status": "ok",
+          "split": "train",
+          "key": "2_10_0_0_512_512",
+          "sha256": "6e5ef4eb33be146c81d32d6da0df9cf780906fa9442dd7b79377de8f6b952567",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "format": "PNG",
+          "channels": 3,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "decoded_sha256": "26f45da340c8885cfe733d37e3127cf57e60c35809d23954244517e44b7fff8b"
+        },
+        {
+          "path": "img_dir/train/2_10_0_1024_512_1536.png",
+          "status": "ok",
+          "split": "train",
+          "key": "2_10_0_1024_512_1536",
+          "sha256": "87900eaa0f81c01b3595646f695ab06b6afd7e539d5430a827e4020dd99f269e",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "format": "PNG",
+          "channels": 3,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "decoded_sha256": "719cfbceb9af6c982cf9293fe82c0d8c2f3a13990fef9a0bf0dee5edd152843c"
+        }
+      ]
+    },
+    "ann_dir/train": {
+      "directory": "ann_dir/train",
+      "raster_files_found": 3456,
+      "files_attempted": 3456,
+      "files_decoded": 3456,
+      "pixels_decoded": 905969664,
+      "status_counts": {
+        "ok": 3456
+      },
+      "dimensions_width_height": {
+        "512x512": 3456
+      },
+      "modes": {
+        "L": 3456
+      },
+      "formats": {
+        "PNG": 3456
+      },
+      "channel_counts": {
+        "1": 3456
+      },
+      "png_bit_depths": {
+        "8": 3456
+      },
+      "other_files": [],
+      "symlinks_not_followed": [],
+      "examples": [
+        {
+          "path": "ann_dir/train/2_10_0_0_512_512.png",
+          "status": "ok",
+          "split": "train",
+          "key": "2_10_0_0_512_512",
+          "sha256": "d9f9062dc79f03300d8f79b6786fb03bb9bceee5a6f3042432c201dca02949b5",
+          "width": 512,
+          "height": 512,
+          "mode": "L",
+          "format": "PNG",
+          "channels": 1,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "values": {
+            "1": 110121,
+            "2": 67023,
+            "3": 40942,
+            "4": 33466,
+            "5": 10592
+          }
+        },
+        {
+          "path": "ann_dir/train/2_10_0_1024_512_1536.png",
+          "status": "ok",
+          "split": "train",
+          "key": "2_10_0_1024_512_1536",
+          "sha256": "8e92b6de0b7c249886b856fc18f7691ec64cf157d9efbda7efb88f6e5ae311dc",
+          "width": 512,
+          "height": 512,
+          "mode": "L",
+          "format": "PNG",
+          "channels": 1,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "values": {
+            "1": 51887,
+            "2": 118188,
+            "3": 86815,
+            "4": 3948,
+            "5": 1306
+          }
+        }
+      ],
+      "annotations": {
+        "pixels_counted": 905969664,
+        "stored_values_by_mode": {
+          "L": {
+            "1": 258205058,
+            "2": 242292883,
+            "3": 211816797,
+            "4": 132541060,
+            "5": 15367012,
+            "6": 45746854
+          }
+        },
+        "palette_display_colors": []
+      }
+    },
+    "img_dir/val": {
+      "directory": "img_dir/val",
+      "raster_files_found": 2016,
+      "files_attempted": 2016,
+      "files_decoded": 2016,
+      "pixels_decoded": 528482304,
+      "status_counts": {
+        "ok": 2016
+      },
+      "dimensions_width_height": {
+        "512x512": 2016
+      },
+      "modes": {
+        "RGB": 2016
+      },
+      "formats": {
+        "PNG": 2016
+      },
+      "channel_counts": {
+        "3": 2016
+      },
+      "png_bit_depths": {
+        "8": 2016
+      },
+      "other_files": [],
+      "symlinks_not_followed": [],
+      "examples": [
+        {
+          "path": "img_dir/val/2_13_0_0_512_512.png",
+          "status": "ok",
+          "split": "val",
+          "key": "2_13_0_0_512_512",
+          "sha256": "e334ac0fd22d30a1f1de9d14f307328b8428f9a4cf86452d3abcdd0e331fb183",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "format": "PNG",
+          "channels": 3,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "decoded_sha256": "2cb91971f4fa8b18d3fa5aea725a614ef3ab8d390cd3224af3e1102538f3504f"
+        },
+        {
+          "path": "img_dir/val/2_13_0_1024_512_1536.png",
+          "status": "ok",
+          "split": "val",
+          "key": "2_13_0_1024_512_1536",
+          "sha256": "81b222d6cb59c94d36a9e07b240a2dfd67f1f51e6f05b5cea63f6208a0df7f65",
+          "width": 512,
+          "height": 512,
+          "mode": "RGB",
+          "format": "PNG",
+          "channels": 3,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "decoded_sha256": "55092be7eeebf5a7d6eead6c51084fb08fae0e78928227ed6960f0a7cb2c8551"
+        }
+      ]
+    },
+    "ann_dir/val": {
+      "directory": "ann_dir/val",
+      "raster_files_found": 2016,
+      "files_attempted": 2016,
+      "files_decoded": 2016,
+      "pixels_decoded": 528482304,
+      "status_counts": {
+        "ok": 2016
+      },
+      "dimensions_width_height": {
+        "512x512": 2016
+      },
+      "modes": {
+        "L": 2016
+      },
+      "formats": {
+        "PNG": 2016
+      },
+      "channel_counts": {
+        "1": 2016
+      },
+      "png_bit_depths": {
+        "8": 2016
+      },
+      "other_files": [],
+      "symlinks_not_followed": [],
+      "examples": [
+        {
+          "path": "ann_dir/val/2_13_0_0_512_512.png",
+          "status": "ok",
+          "split": "val",
+          "key": "2_13_0_0_512_512",
+          "sha256": "5590afe3499623f893c237f8e8a291c093cdafdeb7eba91a685daa559d0dbcb7",
+          "width": 512,
+          "height": 512,
+          "mode": "L",
+          "format": "PNG",
+          "channels": 1,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "values": {
+            "1": 41378,
+            "3": 134827,
+            "4": 85460,
+            "6": 479
+          }
+        },
+        {
+          "path": "ann_dir/val/2_13_0_1024_512_1536.png",
+          "status": "ok",
+          "split": "val",
+          "key": "2_13_0_1024_512_1536",
+          "sha256": "6bb66b1c9d592647c49c977e42fa41609f370c18d735422d33f18ba95f10fefe",
+          "width": 512,
+          "height": 512,
+          "mode": "L",
+          "format": "PNG",
+          "channels": 1,
+          "pixels": 262144,
+          "metadata_keys": [],
+          "png_bit_depth": 8,
+          "values": {
+            "3": 220107,
+            "4": 42037
+          }
+        }
+      ],
+      "annotations": {
+        "pixels_counted": 528482304,
+        "stored_values_by_mode": {
+          "L": {
+            "1": 165614488,
+            "2": 126314655,
+            "3": 111114540,
+            "4": 90644349,
+            "5": 10351625,
+            "6": 24442647
+          }
+        },
+        "palette_display_colors": []
+      }
+    }
+  },
+  "pairing": {
+    "train": {
+      "filename_pairs": 3456,
+      "pairs_dimension_checked": 3456,
+      "pairs_not_dimension_checked": 0,
+      "dimension_mismatches": 0,
+      "missing_masks": [],
+      "missing_images": [],
+      "ambiguous_stems": []
+    },
+    "val": {
+      "filename_pairs": 2016,
+      "pairs_dimension_checked": 2016,
+      "pairs_not_dimension_checked": 0,
+      "dimension_mismatches": 0,
+      "missing_masks": [],
+      "missing_images": [],
+      "ambiguous_stems": []
+    }
+  },
+  "issues": [],
+  "root_sidecar_files": [],
+  "coverage": {
+    "raster_files_found": 10944,
+    "files_attempted": 10944,
+    "files_decoded": 10944,
+    "raster_pixels_decoded": 2868903936,
+    "mask_pixels_counted": 1434451968,
+    "all_files_attempted": true,
+    "content_fingerprint_sha256": "0d852d691638f66c070e66b6e8779b8ec5b1bb0c51f94db1e995d403d79637ad",
+    "fingerprint_scope": "ordered relative paths and encoded-file SHA256s for attempted files only"
+  },
+  "download_provenance": {
+    "revision_counts": {
+      "a04586162b90dffd44dafa01fc558f4427682302": 10944
+    },
+    "sha256_comparisons": 10944,
+    "sha256_matches": 10944
+  },
+  "spatial": {
+    "filename_interpretation": "scene_row_scene_col_x0_y0_x1_y1 (hypothesis checked against raster dimensions)",
+    "files_with_recognized_crop_names": 5472,
+    "unrecognized_names": [],
+    "scenes": {
+      "2_10": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/2_10_0_5120_512_5632.png",
+            "second": "img_dir/train/2_10_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/2_10_1024_5120_1536_5632.png",
+            "second": "img_dir/train/2_10_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "2_11": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/2_11_0_5120_512_5632.png",
+            "second": "img_dir/train/2_11_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/2_11_1024_5120_1536_5632.png",
+            "second": "img_dir/train/2_11_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "2_12": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/2_12_0_5120_512_5632.png",
+            "second": "img_dir/train/2_12_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/2_12_1024_5120_1536_5632.png",
+            "second": "img_dir/train/2_12_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "2_13": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/2_13_0_5120_512_5632.png",
+            "second": "img_dir/val/2_13_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/2_13_1024_5120_1536_5632.png",
+            "second": "img_dir/val/2_13_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "2_14": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/2_14_0_5120_512_5632.png",
+            "second": "img_dir/val/2_14_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/2_14_1024_5120_1536_5632.png",
+            "second": "img_dir/val/2_14_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "3_10": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/3_10_0_5120_512_5632.png",
+            "second": "img_dir/train/3_10_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/3_10_1024_5120_1536_5632.png",
+            "second": "img_dir/train/3_10_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "3_11": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/3_11_0_5120_512_5632.png",
+            "second": "img_dir/train/3_11_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/3_11_1024_5120_1536_5632.png",
+            "second": "img_dir/train/3_11_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "3_12": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/3_12_0_5120_512_5632.png",
+            "second": "img_dir/train/3_12_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/3_12_1024_5120_1536_5632.png",
+            "second": "img_dir/train/3_12_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "3_13": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/3_13_0_5120_512_5632.png",
+            "second": "img_dir/val/3_13_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/3_13_1024_5120_1536_5632.png",
+            "second": "img_dir/val/3_13_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "3_14": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/3_14_0_5120_512_5632.png",
+            "second": "img_dir/val/3_14_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/3_14_1024_5120_1536_5632.png",
+            "second": "img_dir/val/3_14_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "4_10": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/4_10_0_5120_512_5632.png",
+            "second": "img_dir/train/4_10_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/4_10_1024_5120_1536_5632.png",
+            "second": "img_dir/train/4_10_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "4_11": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/4_11_0_5120_512_5632.png",
+            "second": "img_dir/train/4_11_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/4_11_1024_5120_1536_5632.png",
+            "second": "img_dir/train/4_11_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "4_12": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/4_12_0_5120_512_5632.png",
+            "second": "img_dir/train/4_12_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/4_12_1024_5120_1536_5632.png",
+            "second": "img_dir/train/4_12_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "4_13": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/4_13_0_5120_512_5632.png",
+            "second": "img_dir/val/4_13_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/4_13_1024_5120_1536_5632.png",
+            "second": "img_dir/val/4_13_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "4_14": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/4_14_0_5120_512_5632.png",
+            "second": "img_dir/val/4_14_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/4_14_1024_5120_1536_5632.png",
+            "second": "img_dir/val/4_14_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "4_15": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/4_15_0_5120_512_5632.png",
+            "second": "img_dir/val/4_15_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/4_15_1024_5120_1536_5632.png",
+            "second": "img_dir/val/4_15_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "5_10": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/5_10_0_5120_512_5632.png",
+            "second": "img_dir/train/5_10_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/5_10_1024_5120_1536_5632.png",
+            "second": "img_dir/train/5_10_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "5_11": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/5_11_0_5120_512_5632.png",
+            "second": "img_dir/train/5_11_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/5_11_1024_5120_1536_5632.png",
+            "second": "img_dir/train/5_11_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "5_12": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/5_12_0_5120_512_5632.png",
+            "second": "img_dir/train/5_12_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/5_12_1024_5120_1536_5632.png",
+            "second": "img_dir/train/5_12_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "5_13": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/5_13_0_5120_512_5632.png",
+            "second": "img_dir/val/5_13_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/5_13_1024_5120_1536_5632.png",
+            "second": "img_dir/val/5_13_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "5_14": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/5_14_0_5120_512_5632.png",
+            "second": "img_dir/val/5_14_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/5_14_1024_5120_1536_5632.png",
+            "second": "img_dir/val/5_14_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "5_15": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/5_15_0_5120_512_5632.png",
+            "second": "img_dir/val/5_15_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/5_15_1024_5120_1536_5632.png",
+            "second": "img_dir/val/5_15_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_10": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/6_10_0_5120_512_5632.png",
+            "second": "img_dir/train/6_10_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/6_10_1024_5120_1536_5632.png",
+            "second": "img_dir/train/6_10_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_11": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/6_11_0_5120_512_5632.png",
+            "second": "img_dir/train/6_11_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/6_11_1024_5120_1536_5632.png",
+            "second": "img_dir/train/6_11_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_12": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/6_12_0_5120_512_5632.png",
+            "second": "img_dir/train/6_12_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/6_12_1024_5120_1536_5632.png",
+            "second": "img_dir/train/6_12_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_13": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/6_13_0_5120_512_5632.png",
+            "second": "img_dir/val/6_13_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/6_13_1024_5120_1536_5632.png",
+            "second": "img_dir/val/6_13_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_14": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/6_14_0_5120_512_5632.png",
+            "second": "img_dir/val/6_14_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/6_14_1024_5120_1536_5632.png",
+            "second": "img_dir/val/6_14_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_15": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/6_15_0_5120_512_5632.png",
+            "second": "img_dir/val/6_15_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/6_15_1024_5120_1536_5632.png",
+            "second": "img_dir/val/6_15_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_7": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/6_7_0_5120_512_5632.png",
+            "second": "img_dir/train/6_7_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/6_7_1024_5120_1536_5632.png",
+            "second": "img_dir/train/6_7_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_8": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/6_8_0_5120_512_5632.png",
+            "second": "img_dir/train/6_8_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/6_8_1024_5120_1536_5632.png",
+            "second": "img_dir/train/6_8_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "6_9": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/6_9_0_5120_512_5632.png",
+            "second": "img_dir/train/6_9_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/6_9_1024_5120_1536_5632.png",
+            "second": "img_dir/train/6_9_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_10": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/7_10_0_5120_512_5632.png",
+            "second": "img_dir/train/7_10_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/7_10_1024_5120_1536_5632.png",
+            "second": "img_dir/train/7_10_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_11": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/7_11_0_5120_512_5632.png",
+            "second": "img_dir/train/7_11_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/7_11_1024_5120_1536_5632.png",
+            "second": "img_dir/train/7_11_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_12": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/7_12_0_5120_512_5632.png",
+            "second": "img_dir/train/7_12_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/7_12_1024_5120_1536_5632.png",
+            "second": "img_dir/train/7_12_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_13": {
+        "files_by_split": {
+          "val": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/val/7_13_0_5120_512_5632.png",
+            "second": "img_dir/val/7_13_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/val/7_13_1024_5120_1536_5632.png",
+            "second": "img_dir/val/7_13_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_7": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/7_7_0_5120_512_5632.png",
+            "second": "img_dir/train/7_7_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/7_7_1024_5120_1536_5632.png",
+            "second": "img_dir/train/7_7_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_8": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/7_8_0_5120_512_5632.png",
+            "second": "img_dir/train/7_8_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/7_8_1024_5120_1536_5632.png",
+            "second": "img_dir/train/7_8_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      },
+      "7_9": {
+        "files_by_split": {
+          "train": 144
+        },
+        "x_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "y_starts": [
+          0,
+          512,
+          1024,
+          1536,
+          2048,
+          2560,
+          3072,
+          3584,
+          4096,
+          4608,
+          5120,
+          5488
+        ],
+        "coordinate_extent": [
+          0,
+          0,
+          6000,
+          6000
+        ],
+        "patch_coordinate_pixels": 37748736,
+        "unique_coordinate_pixels": 36000000,
+        "repeated_coordinate_pixels": 1748736,
+        "within_split_overlap_pairs": 26,
+        "overlap_examples": [
+          {
+            "first": "img_dir/train/7_9_0_5120_512_5632.png",
+            "second": "img_dir/train/7_9_0_5488_512_6000.png",
+            "overlap_pixels": 73728
+          },
+          {
+            "first": "img_dir/train/7_9_1024_5120_1536_5632.png",
+            "second": "img_dir/train/7_9_1024_5488_1536_6000.png",
+            "overlap_pixels": 73728
+          }
+        ]
+      }
+    },
+    "shared_scene_ids": [],
+    "cross_split_coordinate_overlaps": [],
+    "within_split_overlap_pairs": 988,
+    "cross_split_identical_decoded_images": [],
+    "cross_split_adjacent_scene_ids": [
+      [
+        "2_12",
+        "2_13"
+      ],
+      [
+        "3_12",
+        "3_13"
+      ],
+      [
+        "4_12",
+        "4_13"
+      ],
+      [
+        "5_12",
+        "5_13"
+      ],
+      [
+        "6_12",
+        "6_13"
+      ],
+      [
+        "7_12",
+        "7_13"
+      ]
+    ],
+    "unique_coordinate_pixels": 1368000000,
+    "repeated_coordinate_pixels": 66451968
+  },
+  "reviewed_context": {
+    "path": "docs/dataset_audit_context.md",
+    "sha256": "028b514317eb0dcc8e57f1e2da3da566e05928d7707fec382a25730da6b833c1"
+  }
+}

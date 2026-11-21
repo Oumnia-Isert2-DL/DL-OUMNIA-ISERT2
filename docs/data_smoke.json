@@ -1,0 +1,112 @@
+{
+  "torch": "2.14.1+cpu",
+  "torchvision": "0.29.1+cpu",
+  "cuda_build": null,
+  "manifest_sha256": "ab4eda270391929cc592d75bda0f0bf05224ffdabf170557fcbbfbacda033383",
+  "splits": {
+    "train": {
+      "virtual_samples": 3133,
+      "images_shape": [
+        1,
+        3,
+        128,
+        128
+      ],
+      "masks_shape": [
+        1,
+        128,
+        128
+      ],
+      "images_dtype": "torch.float32",
+      "masks_dtype": "torch.int64",
+      "observed_target_ids": [
+        2
+      ],
+      "example": {
+        "image": "img_dir/train/5_10_2560_4096_3072_4608.png",
+        "scene": "5_10",
+        "xy": [
+          148,
+          86
+        ],
+        "geometry": {
+          "horizontal": true,
+          "vertical": true,
+          "quarter_turns": 2
+        },
+        "partition": "train",
+        "virtual_index": 101
+      }
+    },
+    "val": {
+      "virtual_samples": 8836,
+      "images_shape": [
+        1,
+        3,
+        128,
+        128
+      ],
+      "masks_shape": [
+        1,
+        128,
+        128
+      ],
+      "images_dtype": "torch.float32",
+      "masks_dtype": "torch.int64",
+      "observed_target_ids": [
+        1,
+        2
+      ],
+      "example": {
+        "image": "img_dir/train/2_10_3072_3584_3584_4096.png",
+        "scene": "2_10",
+        "xy": [
+          128,
+          384
+        ],
+        "geometry": {
+          "horizontal": false,
+          "vertical": false,
+          "quarter_turns": 0
+        },
+        "partition": "val",
+        "virtual_index": 1425
+      }
+    },
+    "test": {
+      "virtual_samples": 8836,
+      "images_shape": [
+        1,
+        3,
+        128,
+        128
+      ],
+      "masks_shape": [
+        1,
+        128,
+        128
+      ],
+      "images_dtype": "torch.float32",
+      "masks_dtype": "torch.int64",
+      "observed_target_ids": [
+        1
+      ],
+      "example": {
+        "image": "img_dir/val/2_13_3072_512_3584_1024.png",
+        "scene": "2_13",
+        "xy": [
+          128,
+          0
+        ],
+        "geometry": {
+          "horizontal": false,
+          "vertical": false,
+          "quarter_turns": 0
+        },
+        "partition": "test",
+        "virtual_index": 285
+      }
+    }
+  },
+  "same_seed_reproduces_first_training_batch": true
+}

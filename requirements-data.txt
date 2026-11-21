@@ -1,0 +1,6 @@
+# CPU wheels are explicitly pinned; no CUDA packages or model weights.
+--extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements-audit.txt
+numpy==2.4.6
+torch==2.14.1+cpu
+torchvision==0.29.1+cpu
