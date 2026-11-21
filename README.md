@@ -1,11 +1,15 @@
 # DL-OUMNIA-ISERT2
 See [project setup and dataset instructions](PROJECT_SETUP.md).
 
+## Model development and CPU training
+
+The VGG16-BN U-Net implementation, one-batch benchmark, and commands for future training and resume are in the [model and training guide](docs/model_training.md). The initial encoder uses ImageNet classification weights. The segmentation decoder starts from random initialization.
+
 ## Continuous integration
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes, pull
 requests, and manual dispatch, using Ubuntu and Python 3.11. It installs Ruff, pytest, Pillow, NumPy and the explicitly CPU-only PyTorch/torchvision pair
-from `requirements-ci.txt` to test the data pipeline. It never downloads model weights.
+from `requirements-ci.txt` to test data preparation and segmentation. It never downloads model weights.
 
 The checks lint Python files for common errors and import ordering, compile
 the reusable data package, scripts and test files, and run all tests discovered under `tests/`. The baseline tests
@@ -15,8 +19,7 @@ page. These checks do not validate the model's scientific correctness or
 rendered diagram layout.
 
 LFS downloads are disabled in checkout and via `GIT_LFS_SKIP_SMUDGE=1`. CI keeps
-LFS pointers and does not load the dataset, fetch pretrained weights, train a
-network, or run preprocessing. Data and diagram files are not changed by the
+LFS pointers and does not load the dataset, fetch pretrained weights, run full training or preprocess Potsdam. The model tests exercise a synthetic forward and backward pass. Data and diagram files are not changed by the
 checks.
 
 Run the same checks locally from the project root in PowerShell:
@@ -26,7 +29,7 @@ Run the same checks locally from the project root in PowerShell:
 .\.venv\Scripts\python.exe -m pip install -r requirements-ci.txt
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m compileall -q data_pipeline scripts tests
+.\.venv\Scripts\python.exe -m compileall -q data_pipeline segmentation scripts tests
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
@@ -86,8 +89,8 @@ Exactly three targets are used: 0 Buildings (#2776D2), 1 Vegetation (#28A65A),
 Raw cars/clutter (5/6) become ignore_index=255. Impervious surfaces include
 roads and other paving; this is not a roads-only ground-truth class.
 
-Use stable Python 3.11. The existing project `.venv` has been upgraded to
-3.11.18 with an isolated runtime under `.venv/python-runtime/`; system Python
+Use stable Python 3.11. The second laptop uses Python
+3.11.18 in its project-local `.venv`; system Python
 was left in place. Do not recreate this environment with the old 3.11.0rc1
 interpreter. On a fresh machine, first validate your stable Python, then create
 an environment:
@@ -116,7 +119,7 @@ Geographic independence and separation in metres are not claimed without
 original georeferencing. Do not reshuffle the locked test partition to tune
 model choices after development begins.
 
-Future training code can consume the loaders without adding a model here:
+The training entry point consumes the same loaders exposed by this example:
 
 ```python
 from data_pipeline import build_dataloaders, set_train_epoch, safe_cross_entropy
@@ -160,6 +163,5 @@ spaced crops per split to choose a diverse GT preview. This preview selection
 does not change the fixed evaluation inputs or their metrics. It writes
 [shape/dtype results](docs/data_smoke.json) plus three small
 [RGB/GT/overlay examples](docs/data_examples/). Ignored GT pixels are transparent,
-not a fourth semantic class. CI runs synthetic preparation tests only; no
-Potsdam download/scan, model construction, weights, training, inference or 5G
-mapping is part of CI or these commands.
+not a fourth semantic class. CI exercises data preparation, model gradients,
+validation metrics and checkpoint recovery using synthetic inputs.

@@ -1,0 +1,14 @@
+{
+  "device": "cpu",
+  "dataset_root": "dataset/Potsdam_Dataset/potsdamRGB",
+  "manifest": "configs/data/splits.json",
+  "batch_size": 1,
+  "num_workers": 0,
+  "threads": 2,
+  "seed": 42,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "epochs": 10,
+  "validate_every": 2,
+  "trainable_stages": []
+}

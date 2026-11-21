@@ -32,6 +32,7 @@ jobs:
             requirements-ci.txt
             requirements-audit.txt
             requirements-data.txt
+            requirements-training.txt
 
       - name: Install CI dependencies
         run: |
@@ -42,7 +43,7 @@ jobs:
         run: python -m ruff check .
 
       - name: Check Python syntax
-        run: python -m compileall -q data_pipeline scripts tests
+        run: python -m compileall -q data_pipeline segmentation scripts tests
 
       - name: Run unit tests
         run: python -m pytest -q
