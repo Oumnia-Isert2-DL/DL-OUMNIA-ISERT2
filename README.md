@@ -167,3 +167,36 @@ does not change the fixed evaluation inputs or their metrics. It writes
 [RGB/GT/overlay examples](docs/data_examples/). Ignored GT pixels are transparent,
 not a fourth semantic class. CI exercises data preparation, model gradients,
 validation metrics and checkpoint recovery using synthetic inputs.
+
+## Final Test on Colab and the local image viewer
+
+From the project root in PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-visualization.txt
+.\.venv\Scripts\python.exe -m scripts.pack_evaluation
+code notebooks/test_visualization.ipynb
+```
+
+Upload `notebooks/test_colab.ipynb` to Colab. Choose a GPU runtime. Place the generated
+`results/colab_evaluation.zip` in `MyDrive/5G DL/` or upload it at the prompt.
+The bundle carries the exact evaluation source, tests, manifest and audit metadata.
+Set the existing Potsdam ZIP path in the first cell and run the cells in order.
+The notebook verifies the dataset and epoch-15 checkpoint hash, runs synthetic tests
+and eight Validation batches, then streams all 8,836 Test crops once. Keep the
+output directory after completion. An existing completed report opens directly;
+an incomplete directory blocks a second pass and should be inspected before recovery.
+
+Download the entire `MyDrive/5G DL/checkpoints/vgg16bn-baseline/test_results/`
+directory and place it at `checkpoints/vgg16bn-baseline/test_results/` locally.
+JSON includes global and scene-level confusion matrices, valid-pixel cross entropy
+and overlap-corrected scores. CSV, Markdown, figures and example panels accompany it.
+Two range examples per scene illustrate high and low crop mIoU. These examples
+are chosen after inference and do not affect the reported scores.
+
+In VS Code choose the project .venv kernel and run all viewer cells. Setup strictly
+loads the local best.pt state into VGGUNet(weights=None) once. Choose a Validation
+image or, after importing the matching official report, switch the partition to Test
+and select an original image by filename. Each change evaluates sixteen normalized
+128-pixel tiles on CPU and reconstructs one 512-pixel image. Transparent GT pixels
+are excluded from image IoU. The notebook displays official dataset results separately.

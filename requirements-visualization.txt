@@ -1,0 +1,4 @@
+-r requirements-data.txt
+ipywidgets==8.1.9
+ipykernel==7.4.0
+matplotlib==3.11.2
