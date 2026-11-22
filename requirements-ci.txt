@@ -2,3 +2,6 @@
 pytest==9.2.0
 ruff==0.17.6
 -r requirements-training.txt
+# Parse Colab shell escapes with its native notebook syntax.
+ipython==9.18.1
+ipython>=8,<10
