@@ -1,4 +1,4 @@
-"""Streaming valid-pixel loss and full-validation IoU on CPU."""
+"""Streaming valid-pixel loss and validation IoU on the model's device."""
 
 from time import perf_counter
 
@@ -11,6 +11,8 @@ CRITERION = nn.CrossEntropyLoss(ignore_index=IGNORE_INDEX)
 
 
 def train_step(model, optimizer, images, masks, timings=None, before_backward=None):
+    device = next(model.parameters()).device
+    images, masks = images.to(device), masks.to(device)
     valid = int((masks != IGNORE_INDEX).sum())
     if not valid:
         return 0.0, 0
@@ -53,7 +55,9 @@ def validate(model, loader):
     model.eval()
     confusion = torch.zeros(3, 3, dtype=torch.int64)
     total = 0.0
+    device = next(model.parameters(), confusion).device
     for images, masks in loader:
+        images, masks = images.to(device), masks.to(device)
         keep = masks != IGNORE_INDEX
         count = int(keep.sum())
         if count:
@@ -63,7 +67,7 @@ def validate(model, loader):
                 raise FloatingPointError("Nonfinite validation loss")
             total += loss.item() * count
             codes = 3 * masks[keep] + logits.argmax(1)[keep]
-            confusion += torch.bincount(codes, minlength=9).reshape(3, 3)
+            confusion += torch.bincount(codes.cpu(), minlength=9).reshape(3, 3)
     pixels = int(confusion.sum())
     if not pixels:
         raise ValueError("Validation contained no supervised pixels")

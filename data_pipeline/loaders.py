@@ -17,12 +17,16 @@ def seed_worker(worker_id):
 
 
 def build_dataloaders(dataset_root, manifest_path, *, batch_size=1, num_workers=0,
-                      seed=42, samples_per_image=1, augment=True):
+                      seed=42, samples_per_image=1, augment=True, partitions=PARTITIONS):
     if batch_size < 1 or num_workers < 0:
         raise ValueError("batch_size must be positive and num_workers nonnegative")
     manifest = read_manifest(manifest_path)
+    if not partitions or set(partitions) - set(PARTITIONS):
+        raise ValueError("Unknown or empty partition selection")
     loaders = {}
     for index, partition in enumerate(PARTITIONS):
+        if partition not in partitions:
+            continue
         dataset = PotsdamDataset(dataset_root, manifest, partition, seed=seed,
                                  samples_per_image=samples_per_image, augment=augment)
         generator = torch.Generator().manual_seed(seed + index)

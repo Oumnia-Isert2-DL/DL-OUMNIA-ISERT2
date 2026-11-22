@@ -3,6 +3,8 @@ See [project setup and dataset instructions](PROJECT_SETUP.md).
 
 ## Model development and CPU training
 
+For a Colab GPU experiment, upload [the training notebook](notebooks/train_colab.ipynb) and follow the [Drive setup, benchmark and resume guide](docs/colab_training.md).
+
 The VGG16-BN U-Net implementation, one-batch benchmark, and commands for future training and resume are in the [model and training guide](docs/model_training.md). The initial encoder uses ImageNet classification weights. The segmentation decoder starts from random initialization.
 
 ## Continuous integration

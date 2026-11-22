@@ -1,4 +1,4 @@
-"""CPU training entry point. Resume only from an explicitly selected run."""
+"""CPU and CUDA training entry point with epoch-boundary resume."""
 
 import argparse
 import csv
@@ -9,6 +9,7 @@ import os
 import platform
 import random
 import shutil
+import tempfile
 from pathlib import Path
 from time import perf_counter
 
@@ -38,8 +39,12 @@ def configure(config):
     for key in ("threads", "batch_size", "epochs", "validate_every"):
         if type(config[key]) is not int or config[key] < 1:
             raise ValueError(f"{key} must be a positive integer")
-    if config["device"] != "cpu" or config["num_workers"] < 0:
-        raise ValueError("CPU and a nonnegative worker count are required")
+    if config["device"] not in ("cpu", "cuda") or config["num_workers"] < 0:
+        raise ValueError("Choose CPU or CUDA and a nonnegative worker count")
+    if config["device"] == "cuda":
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA requested but unavailable. Select a GPU runtime.")
     if not (
         math.isfinite(config["learning_rate"])
         and config["learning_rate"] > 0
@@ -85,12 +90,28 @@ def publish_history(run, history):
     os.replace(temp, run / "history.csv")
 
 
+def verified_copy(source, destination):
+    """Flush a sibling temporary file and compare it to the source before promotion."""
+    temp = destination.with_suffix(destination.suffix + ".tmp")
+    with source.open("rb") as src, temp.open("wb") as dst:
+        shutil.copyfileobj(src, dst, length=1024 * 1024)
+        dst.flush()
+        os.fsync(dst.fileno())
+    with source.open("rb") as src, temp.open("rb") as dst:
+        if hashlib.file_digest(src, "sha256").digest() != hashlib.file_digest(dst, "sha256").digest():
+            raise OSError(f"Checkpoint transfer failed verification: {destination}")
+    os.replace(temp, destination)
+
+
 def publish_outputs(run, state):
     # latest is authoritative. Replay on resume after an interrupted export.
     if state["best_epoch"] == state["epoch"]:
         temp = run / "best.pt.tmp"
-        shutil.copyfile(run / "latest.pt", temp)
-        os.replace(temp, run / "best.pt")
+        if state["config"].get("verify_checkpoint_copy"):
+            verified_copy(run / "latest.pt", run / "best.pt")
+        else:
+            shutil.copyfile(run / "latest.pt", temp)
+            os.replace(temp, run / "best.pt")
     elif state["best_epoch"] and not (run / "best.pt").is_file():
         raise FileNotFoundError("Best checkpoint is missing from this run")
     publish_history(run, state["history"])
@@ -110,9 +131,17 @@ def save_epoch(run, model, optimizer, config, info, history, best_epoch):
         python_rng=random.getstate(),
         numpy_rng=(numpy_kind, numpy_keys.tolist(), position, has_gauss, cached),
     )
-    temp = run / "latest.pt.tmp"
-    torch.save(state, temp)
-    os.replace(temp, run / "latest.pt")
+    if config.get("device") == "cuda":
+        state["cuda_rng"] = torch.cuda.get_rng_state()
+    if config.get("verify_checkpoint_copy"):
+        with tempfile.TemporaryDirectory() as scratch:
+            local = Path(scratch) / "latest.pt"
+            torch.save(state, local)
+            verified_copy(local, run / "latest.pt")
+    else:
+        temp = run / "latest.pt.tmp"
+        torch.save(state, temp)
+        os.replace(temp, run / "latest.pt")
     publish_outputs(run, state)
 
 
@@ -126,6 +155,8 @@ def restore(run, model, optimizer, config, info):
     model.load_state_dict(state["model"])
     optimizer.load_state_dict(state["optimizer"])
     torch.set_rng_state(state["torch_rng"])
+    if config.get("device") == "cuda":
+        torch.cuda.set_rng_state(state["cuda_rng"])
     random.setstate(state["python_rng"])
     np.random.set_state(state["numpy_rng"])
     publish_outputs(run, state)
@@ -139,7 +170,7 @@ def fit(config, run, resume):
         raise FileNotFoundError("Resume requires latest.pt from a completed epoch")
     model = VGGUNet(
         weights=None if resume else WEIGHTS, trainable_stages=config["trainable_stages"]
-    )
+    ).to(config["device"])
     optimizer = make_optimizer(model, config)
     history, best = [], 0
     if not resume:
@@ -147,12 +178,18 @@ def fit(config, run, resume):
     with FileLock(run / ".training.lock", timeout=0):
         if resume:
             history, best = restore(run, model, optimizer, config, info)
+        elif config.get("verify_checkpoint_copy"):
+            with (run / "config.json").open("x", encoding="utf-8") as stream:
+                json.dump(config, stream, indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
         loaders = build_dataloaders(
             config["dataset_root"],
             config["manifest"],
             batch_size=config["batch_size"],
             num_workers=config["num_workers"],
             seed=config["seed"],
+            partitions=("train", "val"),
         )
         for epoch in range(len(history) + 1, config["epochs"] + 1):
             start = perf_counter()
