@@ -10,5 +10,6 @@
   "weight_decay": 0.01,
   "epochs": 10,
   "validate_every": 2,
-  "trainable_stages": []
+  "trainable_stages": [],
+  "determinism": "warn"
 }

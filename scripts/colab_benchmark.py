@@ -11,6 +11,7 @@ from data_pipeline import build_dataloaders, set_train_epoch
 from scripts.train import configure, make_optimizer
 from segmentation.engine import train_step, validate
 from segmentation.model import VGGUNet
+from segmentation.reproducibility import determinism_mode
 
 
 def trial(config, batch):
@@ -47,6 +48,7 @@ def trial(config, batch):
     val_seconds = (perf_counter() - start) / 3
     return dict(
         batch_size=batch,
+        determinism=determinism_mode(config),
         gpu=torch.cuda.get_device_name(),
         train_batch_s=train_seconds,
         val_batch_s=val_seconds,

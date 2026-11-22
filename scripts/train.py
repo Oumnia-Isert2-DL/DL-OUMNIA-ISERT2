@@ -21,6 +21,7 @@ from filelock import FileLock
 from data_pipeline import build_dataloaders, set_train_epoch
 from segmentation.engine import train_epoch, validate
 from segmentation.model import WEIGHTS, VGGUNet
+from segmentation.reproducibility import configure_reproducibility
 
 DEFAULT = Path("configs/training.json")
 FIELDS = (
@@ -42,7 +43,6 @@ def configure(config):
     if config["device"] not in ("cpu", "cuda") or config["num_workers"] < 0:
         raise ValueError("Choose CPU or CUDA and a nonnegative worker count")
     if config["device"] == "cuda":
-        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
         if not torch.cuda.is_available():
             raise RuntimeError("CUDA requested but unavailable. Select a GPU runtime.")
     if not (
@@ -53,10 +53,8 @@ def configure(config):
     ):
         raise ValueError("Invalid optimizer settings")
     torch.set_num_threads(config["threads"])
-    torch.use_deterministic_algorithms(True)
-    random.seed(config["seed"])
-    np.random.seed(config["seed"])
-    torch.manual_seed(config["seed"])
+    mode = configure_reproducibility(config)
+    print(f"Determinism: {mode}; device: {config['device']}; seed: {config['seed']}", flush=True)
 
 
 def make_optimizer(model, config):
