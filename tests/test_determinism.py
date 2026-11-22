@@ -151,13 +151,7 @@ def test_checkpoint_restores_rng_and_continuation_without_overwriting_policy(tmp
         train.restore(tmp_path, model, opt, dict(config, determinism="off" if mode != "off" else "strict"), {})
 
 
-def notebook_cells():
-    return ["".join(c["source"]) for c in json.loads(Path("notebooks/train_colab.ipynb").read_bytes())["cells"]
-            if c["cell_type"] == "code"]
-
-
-def bundle_values():
-    tree = ast.parse(notebook_cells()[2])
+def bundle_values(tree):
     values = {}
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
@@ -169,8 +163,12 @@ def bundle_values():
     return values
 
 
-def test_notebook_bundle_round_trip_and_current_sources(tmp_path):
-    values = bundle_values()
+def test_notebook_bundle_round_trip_and_current_sources(tmp_path, cell_defining):
+    from scripts.update_colab_notebook import REVISION, SOURCES
+
+    values = bundle_values(cell_defining("checkout"))
+    assert values["REVISION"] == REVISION
+    assert set(values["expected_sources"]) == set(SOURCES)
     patch = values["patch"]
     assert hashlib.sha256(patch).hexdigest() == values["PATCH_SHA"]
     assert "segmentation/reproducibility.py" in values["expected_sources"]
@@ -189,14 +187,39 @@ def test_notebook_bundle_round_trip_and_current_sources(tmp_path):
         assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == digest
 
 
-def test_notebook_subprocess_passes_benchmark_policy_and_resume(tmp_path):
-    code = notebook_cells()
-    assert 'base.update(device="cuda", determinism=DETERMINISM)' in code[4]
-    assert 'measurements = calibrate(base)' in code[6]
-    assert 'config = dict(base,' in code[7]
-    assert 'launch_training(config, resume=False)' in code[8]
-    assert 'launch_training(saved, resume=True)' in code[9]
-    node = next(n for n in ast.parse(code[8]).body if isinstance(n, ast.FunctionDef) and n.name == "launch_training")
+def test_notebook_subprocess_passes_benchmark_policy_and_resume(tmp_path, cell_defining, monkeypatch):
+    import math
+    import tempfile
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from scripts import colab_data
+
+    run = tmp_path / "experiment"
+    namespace = dict(Path=Path, json=json, sys=sys, tempfile=tempfile, math=math,
+                     archive=tmp_path / "unused.zip", run=run, repo=Path.cwd(), torch=torch,
+                     REVISION="fixture-revision", PATCH_SHA="fixture-patch", packages={"torch": "fixture"})
+
+    def execute_cell(symbol):
+        exec(compile(cell_defining(symbol), symbol, "exec"), namespace)
+
+    monkeypatch.setattr(colab_data, "prepare_dataset", lambda *args: "fixture-fingerprint")
+    execute_cell("base")
+    base = namespace["base"]
+    assert base["device"] == "cuda" and base["determinism"] == "warn"
+    # Change the selection so a hardcoded default downstream cannot pass.
+    base["determinism"] = "off"
+    measurements = [dict(batch_size=b, train_epoch_s=20, full_val_s=5) for b in (1, 2, 4)]
+    benchmark = Mock(return_value=measurements)
+    monkeypatch.setattr(colab_benchmark, "calibrate", benchmark)
+    execute_cell("measurements")
+    benchmark.assert_called_once_with(base)
+    execute_cell("config")
+    config = namespace["config"]
+    assert config["determinism"] == "off" and config["device"] == "cuda"
+    assert config["batch_size"] in {r["batch_size"] for r in measurements}
+    assert config["benchmark"] == measurements
+    assert (config["git_revision"], config["integration_sha256"]) == ("fixture-revision", "fixture-patch")
     calls = []
 
     class Process:
@@ -215,19 +238,33 @@ def test_notebook_subprocess_passes_benchmark_policy_and_resume(tmp_path):
         def wait(self):
             return self.returncode
 
-    import tempfile
-    from types import SimpleNamespace
+    namespace["subprocess"] = SimpleNamespace(Popen=Process, PIPE=subprocess.PIPE, STDOUT=subprocess.STDOUT,
+                                            CalledProcessError=subprocess.CalledProcessError)
+    for name in ("launch_training", "start_new", "resume_saved"):
+        func = next(n for n in cell_defining(name).body if isinstance(n, ast.FunctionDef) and n.name == name)
+        exec(compile(ast.Module([func], []), name, "exec"), namespace)
 
-    namespace = dict(tempfile=tempfile, Path=Path, json=json, sys=sys, run=tmp_path / "run", repo=Path.cwd(),
-                     subprocess=SimpleNamespace(Popen=Process, PIPE=subprocess.PIPE, STDOUT=subprocess.STDOUT,
-                                                CalledProcessError=subprocess.CalledProcessError))
-    exec(compile(ast.Module(body=[node], type_ignores=[]), "launch_training", "exec"), namespace)
-    for resume in (False, True):
-        namespace["launch_training"](config_for("warn"), resume=resume)
-        command, passed = calls[-1]
-        assert passed == config_for("warn")
+    namespace["start_new"]()
+    run.mkdir()
+    with pytest.raises(FileExistsError):
+        namespace["start_new"]()
+    with pytest.raises(FileNotFoundError):
+        namespace["resume_saved"]()
+    (run / "latest.pt").touch()
+    # Resume must use the persisted run configuration even after notebook edits.
+    saved = dict(config, determinism="strict")
+    config_path = run / "config.json"
+    config_path.write_text(json.dumps(dict(saved, integration_sha256="wrong")))
+    with pytest.raises(ValueError, match="revision"):
+        namespace["resume_saved"]()
+    config_path.write_text(json.dumps(saved))
+    namespace["resume_saved"]()
+    assert len(calls) == 2
+    for (command, passed), expected, resume in zip(calls, (config, saved), (False, True)):
+        assert passed == expected
         assert ("--resume" in command) == resume
         assert command[:4] == [sys.executable, "-u", "-m", "scripts.train"]
+        assert command[command.index("--run") + 1] == str(run)
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA hardware required")

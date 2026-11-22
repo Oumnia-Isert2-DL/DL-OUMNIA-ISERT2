@@ -1,10 +1,10 @@
 """Offline regression checks for the Google Colab workflow."""
 
+import ast
 import hashlib
 import io
 import json
 import zipfile
-from pathlib import Path
 
 import pytest
 import torch
@@ -80,19 +80,47 @@ def test_recommend_measured_batch_and_validation_interval():
     assert recommendation(rows) == (rows[1], 3)
 
 
-def test_notebook_compiles_with_manual_launches():
-    notebook = json.loads(Path("notebooks/train_colab.ipynb").read_bytes())
-    code = [c for c in notebook["cells"] if c["cell_type"] == "code"]
-    assert len(code) == 12
-    for cell in code:
-        assert cell["outputs"] == [] and cell["execution_count"] is None
-        compile("".join(cell["source"]), cell["id"], "exec")
-    assert 'launch_button("Start new GPU training", start_new)' in "".join(
-        code[8]["source"]
-    )
-    assert 'launch_button("Resume saved GPU training", resume_saved)' in "".join(
-        code[9]["source"]
-    )
+def test_notebook_compiles_with_manual_launches(training_cells, cell_defining):
+    # Inspect calls evaluated by Run All, excluding deferred function bodies.
+    class SetupCalls(ast.NodeVisitor):
+        def __init__(self):
+            self.calls = []
+
+        def visit_FunctionDef(self, node):
+            pass
+
+        def visit_Call(self, node):
+            self.calls.append(node)
+            self.generic_visit(node)
+
+    setup = SetupCalls()
+    for tree in training_cells:
+        setup.visit(tree)
+    registrations = []
+    for call in setup.calls:
+        name = ast.unparse(call.func)
+        assert name not in {"start_new", "resume_saved", "launch_training", "fit", "train.fit"}
+        if name == "launch_button":
+            label, callback = call.args
+            registrations.append((ast.literal_eval(label), callback.id))
+    assert sorted(registrations) == sorted([
+        ("Start new GPU training", "start_new"), ("Resume saved GPU training", "resume_saved")
+    ])
+    buttons = cell_defining("launch_button")
+    # Exercise the registration with a stand-in for the frontend click event.
+    from unittest.mock import MagicMock
+
+    button, action = MagicMock(), MagicMock()
+    widgets = MagicMock()
+    widgets.Button.return_value = button
+    namespace = {"widgets": widgets, "display": MagicMock()}
+    helper = next(n for n in buttons.body if isinstance(n, ast.FunctionDef) and n.name == "launch_button")
+    exec(compile(ast.Module([helper], []), "button", "exec"), namespace)
+    namespace["launch_button"]("Start", action)
+    action.assert_not_called()
+    button.on_click.assert_called_once()
+    button.on_click.call_args.args[0](button)
+    action.assert_called_once_with()
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA hardware required")
