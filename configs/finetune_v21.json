@@ -1,0 +1,39 @@
+{
+  "experiment": "vgg16bn-finetune-v21",
+  "initial_checkpoint": "models/releases/v1/best.pt",
+  "manifest": "configs/data/splits.json",
+  "dataset_root": "dataset/Potsdam_Dataset/potsdamRGB",
+  "device": "cuda",
+  "determinism": "warn",
+  "seed": 42,
+  "trainable_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "encoder_peak_rates": [
+    0.000001,
+    0.000002,
+    0.000004,
+    0.000008,
+    0.00001
+  ],
+  "learning_rate": 0.00003,
+  "weight_decay": 0.001,
+  "epochs": 40,
+  "warmup_epochs": 3,
+  "initial_lr_fraction": 0.1,
+  "final_lr_fraction": 0.01,
+  "validate_every": 1,
+  "batch_size": 32,
+  "microbatch_size": 32,
+  "benchmark_memory_fraction": 0.85,
+  "amp": true,
+  "clip_grad_norm": 1,
+  "threads": 2,
+  "num_workers": 2,
+  "verify_checkpoint_copy": true,
+  "monitor_crops": 128
+}

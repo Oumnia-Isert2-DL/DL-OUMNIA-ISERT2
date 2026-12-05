@@ -149,11 +149,11 @@ if __name__ == "__main__":
     import argparse
     from pathlib import Path
 
-    from segmentation.evaluation import CHECKPOINT
+    from segmentation.evaluation import RELEASE_RUNS
 
     parser = argparse.ArgumentParser(description="Validation smoke for a selected checkpoint")
-    parser.add_argument("--release", choices=("v1", "v2"), default="v1")
+    parser.add_argument("--release", choices=RELEASE_RUNS, default="v1")
     parser.add_argument("--checkpoint", type=Path)
     args = parser.parse_args()
-    checkpoint = args.checkpoint or (CHECKPOINT if args.release == "v1" else Path("checkpoints/vgg16bn-finetune-v2/best.pt"))
+    checkpoint = args.checkpoint or (Path("checkpoints") / RELEASE_RUNS[args.release] / "best.pt")
     smoke(load_best(checkpoint, release=args.release)[0])

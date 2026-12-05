@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 FILES = [
     "configs/data/splits.json", "docs/dataset_audit.json", "scripts/colab_data.py",
     "scripts/evaluate_test.py", "segmentation/model.py", "segmentation/__init__.py",
-    "segmentation/evaluation.py", "segmentation/image_viewer.py",
+    "segmentation/evaluation.py", "segmentation/image_viewer.py", "segmentation/external_viewer.py",
     "data_pipeline/__init__.py", "data_pipeline/dataset.py", "data_pipeline/loaders.py",
     "data_pipeline/splits.py", "data_pipeline/visualize.py", "data_pipeline/labels.py",
     "tests/test_final_evaluation.py", "notebooks/test_visualization.ipynb",

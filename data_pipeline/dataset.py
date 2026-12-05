@@ -104,6 +104,8 @@ class PotsdamDataset(Dataset):
     called before creating each iterator; loaders do not use persistent workers.
     """
 
+    rgb_transform = None
+
     def __init__(self, dataset_root, manifest, partition, *, seed=42, patch_size=128,
                  samples_per_image=1, augment=True, cache_size=2):
         if partition not in PARTITIONS:
@@ -213,6 +215,8 @@ class PotsdamDataset(Dataset):
             geometry = {"horizontal": rng.random() < 0.5, "vertical": rng.random() < 0.5,
                         "quarter_turns": rng.randrange(4)}
             crop, target = augment_pair(crop, target, **geometry)
+            if self.rgb_transform is not None:
+                crop = self.rgb_transform(crop, rng)
         return crop, target, {"image": record["image"], "scene": record["scene"],
                               "xy": list(xy), "geometry": geometry, "partition": self.partition}
 

@@ -419,3 +419,25 @@ def test_representative_preview_is_bounded_and_prefers_class_diversity():
     assert data.calls == [0, 499, 999]
     with pytest.raises(ValueError):
         representative_index(data, max_candidates=0)
+
+
+def test_v21_photometry_changes_only_training_rgb(synthetic):
+    from data_pipeline.optimized import loaders
+
+    root, path, _ = synthetic
+    cfg = dict(dataset_root=root, manifest=path, seed=42, batch_size=32,
+               microbatch_size=2, num_workers=0, monitor_crops=1)
+    data = loaders(cfg)
+    assert set(data) == {"train", "val", "monitor"}
+    original = PotsdamDataset(root, path, "train", seed=42)
+    for epoch in (0, 1, 7):
+        original.set_epoch(epoch)
+        set_train_epoch(data, epoch)
+        expected, mask, location = original.raw_sample(0)
+        rgb, target, meta = data["train"].dataset.raw_sample(0)
+        assert meta == location and np.array_equal(target, mask)
+        assert not np.array_equal(rgb, expected)
+        assert torch.equal(data["train"].dataset[0][0], normalize_rgb(rgb))
+    for part, fixed in (("monitor", PotsdamDataset(root, path, "train", augment=False)),
+                        ("val", PotsdamDataset(root, path, "val"))):
+        assert all(torch.equal(a, b) for a, b in zip(fixed[0], data[part].dataset[0]))

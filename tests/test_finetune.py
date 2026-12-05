@@ -117,7 +117,8 @@ def test_v2_resume_fallback_and_early_stop(tmp_path, monkeypatch, improvement):
     )
 
 
-def test_v2_selected_checkpoint_for_inference(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("release", "experiment"), [("v2", ft.EXPERIMENT), ("v2.1", "vgg16bn-finetune-v21")])
+def test_v2_selected_checkpoint_for_inference(tmp_path, monkeypatch, release, experiment):
     import segmentation.evaluation as ev
 
     class Diagnostic(Tiny):
@@ -133,7 +134,7 @@ def test_v2_selected_checkpoint_for_inference(tmp_path, monkeypatch):
         model=Diagnostic().state_dict(),
         history=[dict(val_miou=0.7)],
         provenance=dict(
-            experiment=ft.EXPERIMENT,
+            experiment=experiment,
             model="VGG16BN-UNet-v1",
             parent_checkpoint_sha256=V1_SHA256,
             manifest_sha256_lf=hashlib.sha256(b"{}").hexdigest(),
@@ -141,7 +142,7 @@ def test_v2_selected_checkpoint_for_inference(tmp_path, monkeypatch):
     )
     checkpoint = tmp_path / "best.pt"
     torch.save(state, checkpoint)
-    model, info = load_best(checkpoint, manifest, release="v2")
+    model, info = load_best(checkpoint, manifest, release=release)
     assert info["epoch"] == 0 and not model.training
     with pytest.raises(ValueError, match="epoch-15"):
         load_best(checkpoint, manifest)
@@ -167,7 +168,9 @@ def test_colab_v2_overlay_matches_local_files():
     assert hashlib.sha256(payload).hexdigest() in ast.unparse(checkout)
     with zipfile.ZipFile(io.BytesIO(payload)) as z:
         assert "scripts/finetune.py" in z.namelist()
-        for name in z.namelist():
+        # V2 is immutable so an existing run can resume with its original bundle.
+        assert hashlib.sha256(payload).hexdigest() == "59f217909c4f34c0ea098e58dac04f4be3ec58f23b43aeba75c10b9332ec74c1"
+        for name in set(z.namelist()) - {"segmentation/evaluation.py"}:
             assert z.read(name) == Path(name).read_text(encoding="utf-8").encode()
 
 def test_benchmark_selection_and_oom_leave_config_intact(monkeypatch):
