@@ -22,25 +22,38 @@ DATA = Path("dataset/Potsdam_Dataset/potsdamRGB")
 OUTPUT = Path("results/vgg16bn-baseline/test")
 
 
-def load_best(checkpoint=CHECKPOINT, manifest=MANIFEST, device="cpu"):
+V1_SHA256 = "3f09cd3be07e7eaee3381b7985dc6ed23c3454a1a6dc58947aa731e2e71c8279"
+
+
+def load_best(checkpoint=CHECKPOINT, manifest=MANIFEST, device="cpu", *, release="v1"):
     with checkpoint.open("rb") as stream:
+        if stream.readline(100).startswith(b"version https://git-lfs.github.com/spec/"):
+            raise ValueError("Checkpoint is a Git LFS pointer. Retrieve the materialized best.pt.")
+        stream.seek(0)
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
         stream.seek(0)
         state = torch.load(stream, map_location="cpu", weights_only=True)
     provenance = state["provenance"]
-    if (state["epoch"], state["best_epoch"], provenance["model"]) != (15, 15, "VGG16BN-UNet-v1"):
-        raise ValueError("Expected the epoch-15 best VGG16BN-UNet checkpoint")
+    epoch = state["epoch"]
+    if release == "v1":
+        if (epoch, state["best_epoch"], provenance["model"], digest) != (15, 15, "VGG16BN-UNet-v1", V1_SHA256):
+            raise ValueError("Expected the verified epoch-15 best VGG16BN-UNet checkpoint")
+    elif release == "v2":
+        if (epoch != state["best_epoch"] or epoch < 0 or provenance["model"] != "VGG16BN-UNet-v1"
+                or provenance.get("experiment") != "vgg16bn-finetune-v2"
+                or provenance.get("parent_checkpoint_sha256") != V1_SHA256):
+            raise ValueError("Expected a validation-selected v2 checkpoint initialized from v1")
+    else:
+        raise ValueError("Select release v1 or v2")
     manifest_hash = hashlib.sha256(manifest.read_text(encoding="utf-8").encode()).hexdigest()
     if manifest_hash != provenance["manifest_sha256_lf"]:
         raise ValueError("Split manifest differs from the training checkpoint")
-    if digest != "3f09cd3be07e7eaee3381b7985dc6ed23c3454a1a6dc58947aa731e2e71c8279":
-        raise ValueError("Checkpoint SHA-256 differs from the verified epoch-15 artifact")
     model = VGGUNet(weights=None)
     if model.parameter_counts()["total"] != 18555395:
         raise ValueError("Unexpected architecture")
     model.load_state_dict(state["model"], strict=True)
     model.requires_grad_(False).eval().to(device, memory_format=torch.channels_last)
-    return model, dict(checkpoint_sha256=digest, epoch=15, manifest_sha256_lf=manifest_hash,
+    return model, dict(checkpoint_sha256=digest, epoch=epoch, release=release, manifest_sha256_lf=manifest_hash,
                        validation_miou=state["history"][-1]["val_miou"], device=device,
                        torch_version=str(torch.__version__))
 

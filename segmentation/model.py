@@ -62,8 +62,9 @@ class DecoderBlock(nn.Module):
 
 
 class VGGUNet(nn.Module):
-    def __init__(self, weights=WEIGHTS, trainable_stages=()):
+    def __init__(self, weights=WEIGHTS, trainable_stages=(), *, train_encoder_bn=False):
         super().__init__()
+        self.train_encoder_bn = train_encoder_bn
         if weights is WEIGHTS:
             features = pretrained_features()
         elif weights is None:
@@ -97,7 +98,8 @@ class VGGUNet(nn.Module):
     def train(self, mode=True):
         super().train(mode)
         # Keep pretrained BN statistics fixed even during selective fine-tuning.
-        self.encoder.eval()
+        if not self.train_encoder_bn:
+            self.encoder.eval()
         return self
 
     def forward(self, images):

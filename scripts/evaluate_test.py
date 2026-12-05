@@ -78,7 +78,7 @@ def save_report(report, out):
     axes[1].set_ylabel("Misclassified within GT class (%)")
     fig.savefig(out / "class_distribution_errors.png", dpi=160)
     plt.close(fig)
-    lines = ["# Held-out Potsdam Test", "", "Epoch 15 was selected on Validation before Test evaluation.",
+    lines = ["# Held-out Potsdam Test", "", f"Epoch {report['epoch']} was selected on Validation before Test evaluation.",
              f"Four scenes, 576 pairs, {report['crops']:,} crops and {report['valid_pixels']:,} owned, labelled pixels.",
              "IoUs use the global confusion matrix. GT 255 excludes cars, clutter and unowned overlap.", ""]
     lines.extend(f"- {name}: {value:.2%}" for name, value in scores.items())
@@ -146,4 +146,14 @@ def evaluate(model, info, output):
 
 
 if __name__ == "__main__":
-    smoke(load_best()[0])
+    import argparse
+    from pathlib import Path
+
+    from segmentation.evaluation import CHECKPOINT
+
+    parser = argparse.ArgumentParser(description="Validation smoke for a selected checkpoint")
+    parser.add_argument("--release", choices=("v1", "v2"), default="v1")
+    parser.add_argument("--checkpoint", type=Path)
+    args = parser.parse_args()
+    checkpoint = args.checkpoint or (CHECKPOINT if args.release == "v1" else Path("checkpoints/vgg16bn-finetune-v2/best.pt"))
+    smoke(load_best(checkpoint, release=args.release)[0])
