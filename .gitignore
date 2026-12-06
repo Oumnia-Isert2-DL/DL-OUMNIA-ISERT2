@@ -42,3 +42,9 @@ dist/
 Thumbs.db
 Desktop.ini
 /results/
+
+# Release only reviewed weights and reports. Private inputs and transfer archives stay local.
+/inference_inputs/
+*.zip
+/v21_test_results/
+!/models/releases/v2.1/best.pt

@@ -1,2 +1,11 @@
 dataset/Potsdam_Dataset/potsdamRGB/**/*.png filter=lfs diff=lfs merge=lfs -text
 models/releases/v1/*.pt filter=lfs diff=lfs merge=lfs -text
+
+models/releases/v2.1/best.pt filter=lfs diff=lfs merge=lfs -text
+# Preserve archived evidence byte-for-byte across Windows and Linux checkouts.
+experiments/*/test/* -text
+experiments/v2.1/colab-through-34/* -text
+experiments/v2.1/kaggle-recovery/* -text
+notebooks/5g-segmentation-v21-*.ipynb -text
+# CSV writers used CRLF in the original experiment exports.
+experiments/**/*.csv whitespace=trailing-space,space-before-tab,cr-at-eol

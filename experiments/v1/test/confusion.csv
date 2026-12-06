@@ -1,0 +1,46 @@
+scope,ground_truth,prediction,valid_pixels
+all,Buildings,Buildings,21309330
+all,Buildings,Vegetation,1069371
+all,Buildings,Roads / paved surfaces,3542795
+all,Vegetation,Buildings,1858013
+all,Vegetation,Vegetation,79016784
+all,Vegetation,Roads / paved surfaces,1736507
+all,Roads / paved surfaces,Buildings,1093188
+all,Roads / paved surfaces,Vegetation,6010911
+all,Roads / paved surfaces,Roads / paved surfaces,23911764
+2_13,Buildings,Buildings,5130432
+2_13,Buildings,Vegetation,509319
+2_13,Buildings,Roads / paved surfaces,1020245
+2_13,Vegetation,Buildings,400576
+2_13,Vegetation,Vegetation,18511756
+2_13,Vegetation,Roads / paved surfaces,428586
+2_13,Roads / paved surfaces,Buildings,322485
+2_13,Roads / paved surfaces,Vegetation,1503826
+2_13,Roads / paved surfaces,Roads / paved surfaces,7056407
+2_14,Buildings,Buildings,2134508
+2_14,Buildings,Vegetation,100566
+2_14,Buildings,Roads / paved surfaces,244829
+2_14,Vegetation,Buildings,654283
+2_14,Vegetation,Vegetation,26638378
+2_14,Vegetation,Roads / paved surfaces,342624
+2_14,Roads / paved surfaces,Buildings,143517
+2_14,Roads / paved surfaces,Vegetation,1163255
+2_14,Roads / paved surfaces,Roads / paved surfaces,4231951
+3_13,Buildings,Buildings,7407250
+3_13,Buildings,Vegetation,227767
+3_13,Buildings,Roads / paved surfaces,1240703
+3_13,Vegetation,Buildings,348458
+3_13,Vegetation,Vegetation,15745461
+3_13,Vegetation,Roads / paved surfaces,522452
+3_13,Roads / paved surfaces,Buildings,278119
+3_13,Roads / paved surfaces,Vegetation,1718411
+3_13,Roads / paved surfaces,Roads / paved surfaces,7039739
+3_14,Buildings,Buildings,6637140
+3_14,Buildings,Vegetation,231719
+3_14,Buildings,Roads / paved surfaces,1037018
+3_14,Vegetation,Buildings,454696
+3_14,Vegetation,Vegetation,18121189
+3_14,Vegetation,Roads / paved surfaces,442845
+3_14,Roads / paved surfaces,Buildings,349067
+3_14,Roads / paved surfaces,Vegetation,1625419
+3_14,Roads / paved surfaces,Roads / paved surfaces,5583667

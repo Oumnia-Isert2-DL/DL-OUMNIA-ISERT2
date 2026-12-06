@@ -1,0 +1,6 @@
+metric,fraction
+Buildings,0.7942499573593602
+Vegetation,0.8901504142309463
+Roads / paved surfaces,0.7405957194139315
+mIoU,0.808332030334746
+pixel_accuracy,0.9109847222255365

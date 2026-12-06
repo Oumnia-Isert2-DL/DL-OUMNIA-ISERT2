@@ -1,0 +1,52 @@
+{
+  "completed_epochs": 34,
+  "best_overall_epoch": 23,
+  "best_finetuned_epoch": 23,
+  "best_finetuned_miou": 0.7946803761585658,
+  "selected_miou": 0.7946803761585658,
+  "initial_miou": 0.7876746550180402,
+  "released_v1_miou": 0.7876746869482316,
+  "exceeded_initial": true,
+  "selected_per_scene": {
+    "2_10": {
+      "iou": {
+        "Buildings": 0.7295395236990093,
+        "Vegetation": 0.8822703657803113,
+        "Roads / paved surfaces": 0.659125968707043
+      },
+      "miou": 0.7569786193954545,
+      "pixel_accuracy": 0.8840276605621585,
+      "valid_pixels": 30742253
+    },
+    "2_11": {
+      "iou": {
+        "Buildings": 0.6992528160498649,
+        "Vegetation": 0.9041694394348335,
+        "Roads / paved surfaces": 0.7891390445533027
+      },
+      "miou": 0.7975204333460004,
+      "pixel_accuracy": 0.9178531542284556,
+      "valid_pixels": 32825460
+    },
+    "3_10": {
+      "iou": {
+        "Buildings": 0.8165596843728095,
+        "Vegetation": 0.898080490026679,
+        "Roads / paved surfaces": 0.7865737798102828
+      },
+      "miou": 0.8337379847365903,
+      "pixel_accuracy": 0.9220632697605975,
+      "valid_pixels": 33674918
+    },
+    "3_11": {
+      "iou": {
+        "Buildings": 0.722002053489273,
+        "Vegetation": 0.9033566933142828,
+        "Roads / paved surfaces": 0.7411378878071996
+      },
+      "miou": 0.7888322115369185,
+      "pixel_accuracy": 0.9001473193720936,
+      "valid_pixels": 34173374
+    }
+  }
+}

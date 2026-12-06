@@ -7,3 +7,8 @@ select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Keep the executed Kaggle evidence intact, including its original import cells.
+[tool.ruff.lint.per-file-ignores]
+"notebooks/5g-segmentation-v21-resume.ipynb" = ["I001"]
+"notebooks/5g-segmentation-v21-test-evaluation.ipynb" = ["I001", "F811"]

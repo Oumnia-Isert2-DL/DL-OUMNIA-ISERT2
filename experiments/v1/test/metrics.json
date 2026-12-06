@@ -1,0 +1,313 @@
+{
+  "checkpoint_sha256": "3f09cd3be07e7eaee3381b7985dc6ed23c3454a1a6dc58947aa731e2e71c8279",
+  "epoch": 15,
+  "manifest_sha256_lf": "ab4eda270391929cc592d75bda0f0bf05224ffdabf170557fcbbfbacda033383",
+  "validation_miou": 0.7876746869482316,
+  "device": "cuda",
+  "torch_version": "2.14.1+cu130",
+  "source_fingerprint": "0d852d691638f66c070e66b6e8779b8ec5b1bb0c51f94db1e995d403d79637ad",
+  "evaluation_bundle_sha256": "eceab00ed440eb72f3077b015223fadc070f71516edac762c7fe187894b94e0e",
+  "determinism": "warn",
+  "python": "3.13.16",
+  "threads": 1,
+  "batch_size": 1,
+  "crops": 8836,
+  "pairs": 576,
+  "scenes": [
+    "2_13",
+    "2_14",
+    "3_13",
+    "3_14"
+  ],
+  "seconds": 75.72783300900005,
+  "class_order": [
+    "Buildings",
+    "Vegetation",
+    "Roads / paved surfaces"
+  ],
+  "confusion_gt_rows_pred_cols": [
+    [
+      21309330,
+      1069371,
+      3542795
+    ],
+    [
+      1858013,
+      79016784,
+      1736507
+    ],
+    [
+      1093188,
+      6010911,
+      23911764
+    ]
+  ],
+  "iou": {
+    "Buildings": 0.7380443191711533,
+    "Vegetation": 0.880983239609566,
+    "Roads / paved surfaces": 0.65881403211695
+  },
+  "miou": 0.7592805302992232,
+  "pixel_accuracy": 0.8902835421647859,
+  "valid_pixels": 139548663,
+  "examples": {
+    "2_13_difficult": {
+      "index": 1111,
+      "scene": "2_13",
+      "image": "img_dir/val/2_13_5120_2560_5632_3072.png",
+      "xy": [
+        384,
+        256
+      ],
+      "iou": {
+        "Buildings": 0.0,
+        "Vegetation": 0.0,
+        "Roads / paved surfaces": 0.00018310546875
+      },
+      "miou": 6.103515625e-05,
+      "pixel_accuracy": 0.00018310546875,
+      "valid_pixels": 16384
+    },
+    "2_13_successful": {
+      "index": 0,
+      "scene": "2_13",
+      "image": "img_dir/val/2_13_0_0_512_512.png",
+      "xy": [
+        0,
+        0
+      ],
+      "iou": {
+        "Buildings": null,
+        "Vegetation": 1.0,
+        "Roads / paved surfaces": null
+      },
+      "miou": 1.0,
+      "pixel_accuracy": 1.0,
+      "valid_pixels": 16384
+    },
+    "2_14_difficult": {
+      "index": 3635,
+      "scene": "2_14",
+      "image": "img_dir/val/2_14_3072_3584_3584_4096.png",
+      "xy": [
+        256,
+        384
+      ],
+      "iou": {
+        "Buildings": 0.0,
+        "Vegetation": 0.093994140625,
+        "Roads / paved surfaces": null
+      },
+      "miou": 0.0469970703125,
+      "pixel_accuracy": 0.093994140625,
+      "valid_pixels": 16384
+    },
+    "2_14_successful": {
+      "index": 2209,
+      "scene": "2_14",
+      "image": "img_dir/val/2_14_0_0_512_512.png",
+      "xy": [
+        0,
+        0
+      ],
+      "iou": {
+        "Buildings": null,
+        "Vegetation": 1.0,
+        "Roads / paved surfaces": null
+      },
+      "miou": 1.0,
+      "pixel_accuracy": 1.0,
+      "valid_pixels": 16384
+    },
+    "3_13_difficult": {
+      "index": 5110,
+      "scene": "3_13",
+      "image": "img_dir/val/3_13_4096_1536_4608_2048.png",
+      "xy": [
+        0,
+        0
+      ],
+      "iou": {
+        "Buildings": 0.0401611328125,
+        "Vegetation": null,
+        "Roads / paved surfaces": 0.0
+      },
+      "miou": 0.02008056640625,
+      "pixel_accuracy": 0.0401611328125,
+      "valid_pixels": 16384
+    },
+    "3_13_successful": {
+      "index": 4425,
+      "scene": "3_13",
+      "image": "img_dir/val/3_13_0_0_512_512.png",
+      "xy": [
+        384,
+        128
+      ],
+      "iou": {
+        "Buildings": null,
+        "Vegetation": 1.0,
+        "Roads / paved surfaces": null
+      },
+      "miou": 1.0,
+      "pixel_accuracy": 1.0,
+      "valid_pixels": 16384
+    },
+    "3_14_difficult": {
+      "index": 8046,
+      "scene": "3_14",
+      "image": "img_dir/val/3_14_3072_3584_3584_4096.png",
+      "xy": [
+        384,
+        128
+      ],
+      "iou": {
+        "Buildings": 0.0076904296875,
+        "Vegetation": 0.0,
+        "Roads / paved surfaces": 0.0
+      },
+      "miou": 0.0025634765625,
+      "pixel_accuracy": 0.0076904296875,
+      "valid_pixels": 16384
+    },
+    "3_14_successful": {
+      "index": 6629,
+      "scene": "3_14",
+      "image": "img_dir/val/3_14_0_0_512_512.png",
+      "xy": [
+        256,
+        0
+      ],
+      "iou": {
+        "Buildings": null,
+        "Vegetation": 1.0,
+        "Roads / paved surfaces": null
+      },
+      "miou": 1.0,
+      "pixel_accuracy": 1.0,
+      "valid_pixels": 16384
+    }
+  },
+  "complete": true,
+  "gpu": "Tesla T4",
+  "cuda": "13.0",
+  "test_loss": 0.33541168257196535,
+  "per_scene": {
+    "2_13": {
+      "iou": {
+        "Buildings": 0.6948926440632924,
+        "Vegetation": 0.866896196756561,
+        "Roads / paved surfaces": 0.6829960347669067
+      },
+      "miou": 0.7482616251955867,
+      "pixel_accuracy": 0.8800286334863296,
+      "valid_pixels": 34883632,
+      "crops": 2209,
+      "confusion_gt_rows_pred_cols": [
+        [
+          5130432,
+          509319,
+          1020245
+        ],
+        [
+          400576,
+          18511756,
+          428586
+        ],
+        [
+          322485,
+          1503826,
+          7056407
+        ]
+      ],
+      "test_loss": 0.35042248688689875
+    },
+    "2_14": {
+      "iou": {
+        "Buildings": 0.651220687170253,
+        "Vegetation": 0.921771697712725,
+        "Roads / paved surfaces": 0.6907981422668888
+      },
+      "miou": 0.7545968423832891,
+      "pixel_accuracy": 0.9257003249937994,
+      "valid_pixels": 35653911,
+      "crops": 2209,
+      "confusion_gt_rows_pred_cols": [
+        [
+          2134508,
+          100566,
+          244829
+        ],
+        [
+          654283,
+          26638378,
+          342624
+        ],
+        [
+          143517,
+          1163255,
+          4231951
+        ]
+      ],
+      "test_loss": 0.28855414449181216
+    },
+    "3_13": {
+      "iou": {
+        "Buildings": 0.77952204609054,
+        "Vegetation": 0.8482380841122629,
+        "Roads / paved surfaces": 0.6518624511825816
+      },
+      "miou": 0.7598741937951282,
+      "pixel_accuracy": 0.8744246758316931,
+      "valid_pixels": 34528360,
+      "crops": 2209,
+      "confusion_gt_rows_pred_cols": [
+        [
+          7407250,
+          227767,
+          1240703
+        ],
+        [
+          348458,
+          15745461,
+          522452
+        ],
+        [
+          278119,
+          1718411,
+          7039739
+        ]
+      ],
+      "test_loss": 0.35036629835334615
+    },
+    "3_14": {
+      "iou": {
+        "Buildings": 0.7620452739722882,
+        "Vegetation": 0.8680448161484831,
+        "Roads / paved surfaces": 0.6177978662573733
+      },
+      "miou": 0.7492959854593816,
+      "pixel_accuracy": 0.879917848803286,
+      "valid_pixels": 34482760,
+      "crops": 2209,
+      "confusion_gt_rows_pred_cols": [
+        [
+          6637140,
+          231719,
+          1037018
+        ],
+        [
+          454696,
+          18121189,
+          442845
+        ],
+        [
+          349067,
+          1625419,
+          5583667
+        ]
+      ],
+      "test_loss": 0.3537009599175591
+    }
+  }
+}

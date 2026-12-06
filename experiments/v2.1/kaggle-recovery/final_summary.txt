@@ -1,0 +1,11 @@
+=================================================================
+V2.1 — OPTIMIZED FINE-TUNING
+=================================================================
+Progress: 40/40 (100.0%)
+Current mIoU: 78.5456%
+Best mIoU: 79.4680%
+Best epoch: 23
+Improvement over V1: +0.7005 pp
+
+
+Training process completed successfully.

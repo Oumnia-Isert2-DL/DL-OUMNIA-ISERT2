@@ -1,0 +1,55 @@
+{
+  "experiment": "vgg16bn-finetune-v21",
+  "initial_checkpoint": "models/releases/v1/best.pt",
+  "manifest": "configs/data/splits.json",
+  "dataset_root": "dataset/Potsdam_Dataset/potsdamRGB",
+  "device": "cuda",
+  "determinism": "warn",
+  "seed": 42,
+  "trainable_stages": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "encoder_peak_rates": [
+    1e-06,
+    2e-06,
+    4e-06,
+    8e-06,
+    1e-05
+  ],
+  "learning_rate": 3e-05,
+  "weight_decay": 0.001,
+  "epochs": 40,
+  "warmup_epochs": 3,
+  "initial_lr_fraction": 0.1,
+  "final_lr_fraction": 0.01,
+  "validate_every": 1,
+  "batch_size": 32,
+  "microbatch_size": 32,
+  "benchmark_memory_fraction": 0.85,
+  "amp": true,
+  "clip_grad_norm": 1,
+  "threads": 2,
+  "num_workers": 2,
+  "verify_checkpoint_copy": true,
+  "monitor_crops": 128,
+  "source_revision": "34bf48d26836e24d621c34a78e9c2f29a2097913",
+  "integration_sha256": "a707ff47c3172d45b971058718fdc5029266e31b3e56b83fc8d2c9bb1dcc591f",
+  "dataset_fingerprint": "0d852d691638f66c070e66b6e8779b8ec5b1bb0c51f94db1e995d403d79637ad",
+  "benchmark": {
+    "gpu": "Tesla T4",
+    "selected": 32,
+    "accumulation_steps": 1,
+    "attempts": [
+      {
+        "microbatch_size": 32,
+        "peak_reserved": 1920991232,
+        "budget": 15510339584,
+        "safe": true
+      }
+    ]
+  }
+}
