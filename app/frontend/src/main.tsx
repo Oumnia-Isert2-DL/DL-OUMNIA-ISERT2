@@ -1,0 +1,177 @@
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Activity,
+  Blocks,
+  ChartNoAxesCombined,
+  ChevronRight,
+  Cpu,
+  Database,
+  Layers3,
+  LayoutDashboard,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanLine,
+} from "lucide-react";
+import { api, fromHash, go, pages, type Health, type Science } from "./data";
+import { Overview } from "./pages/Overview";
+import { Workspace } from "./pages/Workspace";
+import { Dataset, Experiments, Architecture } from "./pages/Research";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "./studio.css";
+
+const icons = [
+  LayoutDashboard,
+  ScanLine,
+  Database,
+  ChartNoAxesCombined,
+  Blocks,
+];
+function App() {
+  const [page, setPage] = useState(fromHash),
+    [closed, setClosed] = useState(
+      () => localStorage.getItem("studio-nav") === "closed",
+    );
+  const [data, setData] = useState<Science>(),
+    [health, setHealth] = useState<Health>(),
+    [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const fn = () => {
+      setPage(fromHash());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", fn);
+    return () => window.removeEventListener("hashchange", fn);
+  }, []);
+  useEffect(() => {
+    let live = true;
+    setError("");
+    Promise.all([api<Science>("science"), api<Health>("health")])
+      .then(([d, h]) => {
+        if (live) {
+          setData(d);
+          setHealth(h);
+        }
+      })
+      .catch((e) => {
+        if (live) setError(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+  const toggle = () => {
+    setClosed(!closed);
+    localStorage.setItem("studio-nav", closed ? "open" : "closed");
+  };
+  return (
+    <div className={"shell " + (closed ? "collapsed" : "")}>
+      <aside>
+        <div className="brand">
+          <div className="logo">
+            <Layers3 />
+          </div>
+          <span>
+            <b>5G Planning</b>
+            <small>STUDIO</small>
+          </span>
+        </div>
+        <div className="nav-label">WORKSPACE</div>
+        <nav>
+          {pages.map((p, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                title={p}
+                key={p}
+                className={p === page ? "selected" : ""}
+                aria-current={p === page ? "page" : undefined}
+                onClick={() => go(p)}
+              >
+                <Icon size={18} />
+                <span>{p}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="engine">
+            <Cpu size={17} />
+            <div>
+              <b>Inference engine</b>
+              <small>
+                <i className={health?.available ? "dot" : "dot dim"} />
+                {health?.available
+                  ? "Online · CPU"
+                  : health
+                    ? "Model unavailable"
+                    : "Connecting"}
+              </small>
+            </div>
+          </div>
+          <button className="collapse" onClick={toggle} title="Toggle sidebar">
+            {closed ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
+            <span>Collapse sidebar</span>
+          </button>
+        </div>
+      </aside>
+      <div className="main">
+        <header>
+          <div className="crumb">
+            <Layers3 size={16} /> Studio <ChevronRight size={13} />
+            <b>{page}</b>
+          </div>
+          <div className="header-meta">
+            <span>App {health?.app_version ?? "V1.0"}</span>
+            <i />
+            <span className="model-tag">
+              <Activity size={13} /> Model {health?.model ?? "V2.1"}
+            </span>
+          </div>
+        </header>
+        <main>
+          {error ? (
+            <div role="alert" className="error">
+              {error}{" "}
+              <button onClick={() => retry(attempt + 1)}>Reconnect</button>
+            </div>
+          ) : !data || !health ? (
+            <p className="notice">Connecting to the local studio…</p>
+          ) : (
+            <>
+              {health.error && <p className="error">{health.error}</p>}
+              {page === "Overview" && <Overview data={data} />}
+              <div hidden={page !== "Segmentation"}>
+                <Workspace
+                  data={data}
+                  health={health}
+                  active={page === "Segmentation"}
+                />
+              </div>
+              {page === "Dataset" && <Dataset data={data} />}{" "}
+              {page === "Experiments" && <Experiments data={data} />}{" "}
+              {page === "Architecture" && <Architecture data={data} />}
+            </>
+          )}
+        </main>
+        <footer>
+          5G Planning Studio <span>Local research workspace</span>
+        </footer>
+      </div>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);

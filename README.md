@@ -8,6 +8,10 @@ This project classifies aerial RGB imagery into buildings, vegetation and paved 
 
 [Editable segmentation workflow](docs/diagrams/workflow_pipeline_5g.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
 
+## 5G Planning Studio V1.0
+
+Run V2.1 on a local aerial image, inspect its land-cover mask, and export predictions and class statistics. The desktop browser app includes the archived Potsdam evaluation and a bundled aerial demo. [Windows setup and launcher](app/README.md) | [Verification and screenshots](app/VERIFICATION.md)
+
 ## Data and model
 
 The Potsdam mirror contains **5,472 paired 512 × 512 RGB images and masks**. The split groups tiles by source scene. Eight buffer scenes separate the selected scene groups. The available coordinates establish tile ownership within a scene. Physical separation in metres has not been verified.
