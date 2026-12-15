@@ -11,9 +11,7 @@ import {
 import {
   Comparison,
   Card,
-  Gallery,
   Metric,
-  Legend,
   PageTitle,
   SourceLink,
 } from "../components/UI";
@@ -39,8 +37,8 @@ export function Overview({ data }: { data: Science }) {
             for <em>5G planning.</em>
           </h2>
           <p>
-            Map buildings, vegetation and paved surfaces from aerial imagery
-            to describe the land cover around candidate radio sites.
+            Map buildings, vegetation and paved surfaces from aerial imagery to
+            describe the land cover around candidate radio sites.
           </p>
           <button className="primary" onClick={() => go("Segmentation")}>
             Open segmentation workspace <ArrowRight size={16} />
@@ -91,16 +89,26 @@ export function Overview({ data }: { data: Science }) {
         <Card
           title="Benchmark comparison"
           detail="Intersection over union on held-out Potsdam scenes."
-          tools={<SourceLink href="#experiments">Results</SourceLink>}
+          tools={<SourceLink href="#analytics">Results</SourceLink>}
         >
           <Comparison data={data} />
         </Card>
         <Card
-          title="Prediction explorer"
-          detail="Archived Test examples from the selected model."
+          title="Obstacle density"
+          detail="Explore building and vegetation occupancy in a configurable grid."
         >
-          <Gallery data={data} compact />
-          <Legend data={data} />
+          <div className="overview-density">
+            <div className="grid-preview" aria-hidden="true" />
+            <div>
+              <h3>Inspect a segmented scene</h3>
+              <p>
+                Compare zones, inspect class counts and export a density map.
+              </p>
+              <button onClick={() => go("Obstacle Density")}>
+                Open density workspace <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
         </Card>
       </div>
       <Card

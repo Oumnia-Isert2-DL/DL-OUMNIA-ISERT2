@@ -7,26 +7,40 @@ import {
   ChevronRight,
   Cpu,
   Database,
+  Grid2x2,
   Layers3,
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
 } from "lucide-react";
-import { api, fromHash, go, pages, type Health, type Science } from "./data";
+import {
+  api,
+  fromHash,
+  go,
+  pages,
+  type Health,
+  type Science,
+  type Status,
+} from "./data";
 import { Overview } from "./pages/Overview";
 import { Workspace } from "./pages/Workspace";
-import { Dataset, Experiments, Architecture } from "./pages/Research";
+import { Dataset } from "./pages/Dataset";
+import { Density } from "./pages/Density";
+import { Architecture } from "./pages/Architecture";
+import { Analytics } from "./pages/Analytics";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-500.css";
 import "@fontsource/inter/latin-600.css";
 import "@fontsource/inter/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./studio.css";
+import "./analysis.css";
 
 const icons = [
   LayoutDashboard,
   ScanLine,
+  Grid2x2,
   Database,
   ChartNoAxesCombined,
   Blocks,
@@ -65,6 +79,7 @@ function App() {
       live = false;
     };
   }, [attempt]);
+  const [scene, setScene] = useState<Status | null>(null);
   const toggle = () => {
     setClosed(!closed);
     localStorage.setItem("studio-nav", closed ? "open" : "closed");
@@ -131,7 +146,7 @@ function App() {
             <b>{page}</b>
           </div>
           <div className="header-meta">
-            <span>App {health?.app_version ?? "V1.0"}</span>
+            <span>App {health?.app_version ?? "V1.1"}</span>
             <i />
             <span className="model-tag">
               <Activity size={13} /> Model {health?.model ?? "V2.1"}
@@ -154,12 +169,14 @@ function App() {
                 <Workspace
                   data={data}
                   health={health}
+                  onScene={setScene}
                   active={page === "Segmentation"}
                 />
               </div>
               {page === "Dataset" && <Dataset data={data} />}{" "}
-              {page === "Experiments" && <Experiments data={data} />}{" "}
-              {page === "Architecture" && <Architecture data={data} />}
+              {page === "Obstacle Density" && <Density state={scene} />}
+              {page === "Analytics" && <Analytics data={data} />}{" "}
+              {page === "Architecture" && <Architecture />}
             </>
           )}
         </main>

@@ -4,16 +4,17 @@ import asyncio
 import io
 import re
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
-from PIL import Image
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
-from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio, png
+from app.backend import density
+from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio
 from app.backend.schemas import Export, Health, ImageInfo, Status
 from app.backend.science import Science, science
 
@@ -28,7 +29,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="1.0",
+    version="1.1",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -48,12 +49,12 @@ async def local_only(request: Request, call_next):
         not in {
             f"http://{host}:{port}"
             for host in ("127.0.0.1", "localhost")
-            for port in (5173, 8765)
+            for port in (5173, request.url.port or 80)
         }
     ):
         return Response(status_code=403)
     response = await call_next(request)
-    if request.url.path.startswith("/api/scenes"):
+    if request.url.path.startswith("/api/scenes") or request.url.path == "/api/active":
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -83,23 +84,91 @@ def dataset_example(partition: Literal["train", "val", "test"]):
     return FileResponse(ROOT / "docs/data_examples" / (partition + ".png"))
 
 
-@app.get("/api/examples/{release}/{example}")
-def example(
-    release: Literal["v1", "v2.1"],
-    example: str,
-    panel: Literal["rgb", "gt", "prediction", "overlay", "all"] = "all",
+@app.get("/api/diagrams/{name}/{fmt}")
+def diagram(
+    name: Literal["architecture", "workflow", "toolchain"],
+    fmt: Literal["xml", "svg"],
+    download: bool = False,
 ):
-    if example not in science().reports[release]["examples"]:
-        raise HTTPException(404, "Unknown archived example.")
-    path = ROOT / "experiments" / release / "test" / (example + ".png")
-    if panel == "all":
-        return FileResponse(path)
-    idx = ["rgb", "gt", "prediction", "overlay"].index(panel)
-    with Image.open(path) as sheet:
-        return Response(
-            png(sheet.crop((128 * idx, 24, 128 * (idx + 1), 152))),
-            media_type="image/png",
+    originals = {
+        "architecture": "VGGNET Architecture.xml",
+        "workflow": "workflow_pipeline_5g.drawio.xml",
+        "toolchain": "workflow-preview.svg",
+    }
+    if name == "toolchain" and fmt == "xml":
+        raise HTTPException(404, "The toolchain overview was archived as SVG.")
+    path = (
+        ROOT / "docs/diagrams" / originals[name]
+        if fmt == "xml" or name == "toolchain"
+        else ASSETS / (name + ".svg")
+    )
+    return FileResponse(
+        path,
+        media_type="image/svg+xml" if fmt == "svg" else "application/xml",
+        filename=path.name if download else None,
+    )
+
+
+@app.get("/api/active")
+def active() -> Status | None:
+    return studio.status
+
+
+def density_grid(scene, size, low, mid, high):
+    state = studio.get(scene)
+    if state.stage != "complete" or studio.ids is None:
+        raise HTTPException(409, "Complete segmentation before analyzing density.")
+    if not 0 < low < mid < high < 100:
+        raise HTTPException(422, "Thresholds must satisfy 0 < low < mid < high < 100.")
+    settings = density.Settings(size=size, low=low, mid=mid, high=high)
+    return density.analyze(studio.ids, settings), state.result
+
+
+@app.get("/api/scenes/{scene}/density")
+def density_stats(
+    scene: str,
+    size: int = Query(64, ge=8, le=1024),
+    low: float = 25,
+    mid: float = 50,
+    high: float = 75,
+) -> density.Grid:
+    studio.reserve()
+    try:
+        grid, _ = density_grid(scene, size, low, mid, high)
+        return grid
+    finally:
+        studio.busy.release()
+
+
+@app.get("/api/scenes/{scene}/density/{kind}")
+def density_export(
+    scene: str,
+    kind: density.Kind,
+    mode: density.Mode = "combined",
+    size: int = Query(64, ge=8, le=1024),
+    low: float = 25,
+    mid: float = 50,
+    high: float = 75,
+    opacity: float = Query(0.65, ge=0, le=1),
+    lines: bool = False,
+    line_opacity: float = Query(0.35, ge=0, le=1),
+):
+    studio.reserve()
+    try:
+        grid, result = density_grid(scene, size, low, mid, high)
+        out, ext, mime = density.serialize(
+            grid, result, studio.original[1], kind, mode, opacity, lines, line_opacity
         )
+        name = f"{Path(result.image.filename).stem}_density_{size}_{kind}.{ext}"
+        return Response(
+            out,
+            media_type=mime,
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name)
+            },
+        )
+    finally:
+        studio.busy.release()
 
 
 @app.post("/api/scenes", status_code=201)

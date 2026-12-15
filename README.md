@@ -8,9 +8,9 @@ This project classifies aerial RGB imagery into buildings, vegetation and paved 
 
 [Editable segmentation workflow](docs/diagrams/workflow_pipeline_5g.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
 
-## 5G Planning Studio V1.0
+## 5G Planning Studio V1.1
 
-Run V2.1 on a local aerial image, inspect its land-cover mask, and export predictions and class statistics. The desktop browser app includes the archived Potsdam evaluation and a bundled aerial demo. [Windows setup and launcher](app/README.md) | [Verification and screenshots](app/VERIFICATION.md)
+Run V2.1 on a local aerial image, inspect its land-cover mask and map obstacle density by grid cell. The local app also includes the Analytics dashboard, original diagrams and a bundled Potsdam demo. [Windows setup and launcher](app/README.md) | [Verification and screenshots](app/VERIFICATION.md)
 
 ## Data and model
 
@@ -33,7 +33,7 @@ Train samples paired 128 × 128 crops. Validation and Test use fixed crops with 
 
 The U-Net uses an ImageNet-pretrained VGG16-BN encoder and four skip-connected decoder blocks. A 128 × 128 RGB patch produces three logits per pixel. Of **18,555,395 parameters**, 14,723,136 belong to the encoder and 3,832,259 to the decoder and head. [Model implementation](segmentation/model.py)
 
-## Experiments and selection
+## Training runs and checkpoint selection
 
 | Experiment | Training | Best Validation candidate | Selection |
 | --- | --- | --- | --- |

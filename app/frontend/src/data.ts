@@ -1,10 +1,16 @@
 export type Page =
-  "Overview" | "Segmentation" | "Dataset" | "Experiments" | "Architecture";
+  | "Overview"
+  | "Segmentation"
+  | "Obstacle Density"
+  | "Dataset"
+  | "Analytics"
+  | "Architecture";
 export const pages: Page[] = [
   "Overview",
   "Segmentation",
+  "Obstacle Density",
   "Dataset",
-  "Experiments",
+  "Analytics",
   "Architecture",
 ];
 export const titles: Record<Page, [string, string]> = {
@@ -17,8 +23,9 @@ export const titles: Record<Page, [string, string]> = {
     "Dataset explorer",
     "Explore the imagery, labels and scene partitions behind the model.",
   ],
-  Experiments: [
-    "Experimental results",
+  "Obstacle Density": ["Obstacle density", "Native-resolution grid occupancy"],
+  Analytics: [
+    "Analytics",
     "Compare released checkpoints and inspect the evidence behind their selection.",
   ],
   Architecture: [
@@ -34,6 +41,8 @@ export type Health = {
   error: string | null;
 };
 export type Scores = {
+  test_loss: number;
+  confusion_gt_rows_pred_cols: number[][];
   iou: Record<string, number | null>;
   miou: number;
   pixel_accuracy: number;
@@ -59,6 +68,8 @@ export type Report = Scores & {
 export type History = {
   epoch: number;
   source: string;
+  epoch_seconds?: number;
+  monitor_miou?: number | null;
   train_loss?: number;
   val_loss?: number;
   val_miou?: number;
@@ -85,7 +96,33 @@ export type Science = {
     dataset_repository: string;
   };
   v2: { best_epoch: number; validation_miou: number; source: string };
+  learning_rates: import("./components/Plot").Row[];
+  baseline: {
+    history: import("./components/Plot").Row[];
+    config: {
+      epochs: number;
+      batch_size: number;
+      weight_decay: number;
+      learning_rate: number;
+      benchmark: { gpu: string }[];
+      packages: { torch: string };
+    };
+  };
+  v2_config: {
+    weight_decay: number;
+    learning_rate: number;
+    encoder_learning_rate: number;
+    scheduler: string;
+    clip_grad_norm: number;
+    amp: boolean;
+  };
+  environment: { torch: string };
   recipe: {
+    warmup_epochs: number;
+    weight_decay: number;
+    amp: boolean;
+    clip_grad_norm: number;
+    benchmark: { gpu: string };
     encoder_peak_rates: number[];
     learning_rate: number;
     batch_size: number;
@@ -139,11 +176,13 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   return r.status === 204 ? (undefined as T) : r.json();
 }
 export function go(page: Page) {
-  location.hash = page.toLowerCase();
+  location.hash = page.toLowerCase().replaceAll(" ", "-");
 }
 export function fromHash() {
   return (
-    pages.find((p) => p.toLowerCase() === location.hash.slice(1)) || "Overview"
+    pages.find(
+      (p) => p.toLowerCase().replaceAll(" ", "-") === location.hash.slice(1),
+    ) || "Overview"
   );
 }
 export function sceneURL(id: string) {

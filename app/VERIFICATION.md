@@ -1,46 +1,50 @@
-# V1.0 verification record
+# 5G Planning Studio V1.1 verification
 
-Verified locally on Windows with an Intel Core i5-8350U, Python 3.11, PyTorch 2.14.1+cpu, four PyTorch CPU threads and one server worker. The server loaded the materialized V2.1 epoch-23 release. Health continued to report one successful model initialization across consecutive requests.
+Windows, Intel Core i5-8350U, Python 3.11, PyTorch 2.14.1+cpu, one server worker and four model threads. The app started from the V1.0 release commit `1901f657d23ac1c8a0558d62cdf7ad07489e770f`. The serving process verified the V2.1 release SHA-256 `e78357a5e238fd7eed971c51e580105c2aba63f209e234d8a887e403e66895d6` and loaded one model.
 
-## Real inference and export
+## Measured CPU performance
 
-The first input was the 512 × 512 RGB training tile from Potsdam scene 6_10. The other inputs were native top-left crops from that same photograph. Each went through a real HTTP upload, CPU model run, export and reset. Times below are from a single run per size. The timer covers source decoding for inference, normalized tile prediction and native-size reconstruction. Upload, export and browser rendering are outside the interval.
+The first image is the bundled 512 × 512 Potsdam training tile. The second and third are native crops. The boundary case repeats that genuine tile horizontally to exercise the maximum accepted width and pixel count. It measures processing cost on those dimensions. All four went through the live model. Grid time includes native ID aggregation and construction of the grid response object. It excludes HTTP transfer, browser rendering and ZIP compression.
 
-| Input | Tiles | CPU inference | Server RSS before run | Highest sampled RSS during run | Building / vegetation / paved pixels |
-| --- | ---: | ---: | ---: | ---: | --- |
-| 512 × 512 | 16 | 3.001 s | 418.9 MiB | 458.1 MiB | 109,934 / 26,738 / 125,472 |
-| 301 × 187 | 6 | 1.004 s | 434.0 MiB | 459.1 MiB | 45,737 / 7,465 / 3,085 |
-| 61 × 49 | 1 | 0.190 s | 457.7 MiB | 458.6 MiB | 7 / 2,256 / 726 |
+| Input | Inference tiles | Inference | Density grid | Cell count | Density calculation | Highest sampled inference RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 × 512 | 16 | 2.147 s | 64 px | 64 | 2.52 ms | 494.2 MiB |
+| 301 × 187 | 6 | 0.924 s | 64 px | 15 | 1.28 ms | 493.6 MiB |
+| 61 × 49 | 1 | 0.149 s | 64 px | 1 | 0.32 ms | 493.1 MiB |
+| 8,192 × 512 | 256 | 44.693 s | 8 px | 65,536 | 293.48 ms | 528.1 MiB |
 
-The client sampled the serving process's Windows resident working set while polling for progress, approximately every 50 ms. Sampling can miss short peaks. These figures exclude browser memory and cover the tested sizes. They are single observations on this machine.
+On the 512 × 512 tile, class counts were **109,934 buildings, 26,738 vegetation and 125,472 paved pixels**. Global combined density was **52.14%**. The counts matched segmentation at both 64 px and 31 px. For the 512 × 512 case, server RSS was 494.1 MiB before and after the 64 px density request. For the maximum-size density request, it rose from 496.8 MiB to a sampled peak of 518.1 MiB. These are single Windows working-set observations. The inference sampling intervals were approximately 50–100 ms. The maximum-size density request was sampled at approximately 10 ms. Browser memory and peaks between samples are outside these measurements.
 
-For every input, decoded exports were checked against the native RGB and the reconstructed raw mask. Tests verified dimensions, IDs, the three exact class colors, per-pixel overlay alignment, a zero-visibility overlay matching RGB, counts, percentages, CSV rows, JSON provenance and ZIP contents. All five payloads in each ZIP matched the corresponding individual downloads byte for byte. An overlapping run returned HTTP 409. Invalid bytes, a truncated PNG and an excessive pixel count produced errors and preserved the last valid scene.
+## Acceptance checks
 
-## Browser walkthrough
-
-The Playwright test used installed Microsoft Edge against the running production build. It selected and reset the bundled demo, uploaded the genuine aerial tile, ran the model, inspected the resulting layers and downloaded the ZIP. It exercised gallery navigation, dataset and experiment selectors, architecture inspection, sidebar persistence and a 390-pixel-wide overview. The tested flow reported zero browser console errors, uncaught page errors or requests outside loopback.
-
-| Screenshot | Captured state |
+| Check | Result and coverage |
 | --- | --- |
-| [Overview](screenshots/overview.png) | Live system status, benchmark summary, archived prediction gallery |
-| [Segmentation](screenshots/segmentation.png) | Full page after live inference, with paired RGB/overlay, distribution and downloads |
-| [Dataset](screenshots/dataset.png) | Verified partition inventory and label contract with Validation preview selected |
-| [Experiments](screenshots/experiments.png) | Full page with V2.1 history, release comparison and V1 evaluation detail selected |
-| [Architecture](screenshots/architecture.png) | Interactive encoder/decoder topology with D3 selected |
+| Project regression suite | 135 passed, 5 skipped. Real validation-batch integration enabled. All five skips require CUDA, including AMP and determinism cases. |
+| App backend and live HTTP | 23 passed, including 16 new mathematical and scientific acceptance cases. All existing app checks passed. |
+| Browser acceptance | One real Edge end-to-end test exercised six pages, segmentation, active-scene transfer, density analysis, downloads, replacement and invalidation. |
+| Static checks | Repository Ruff, Python compilation, TypeScript checks and Vite production build passed. |
+| Browser runtime | Zero console errors, uncaught page errors or non-local requests in the acceptance workflow. Desktop tested at 1440 × 1000 and six-page navigation checked at 390 px wide. |
 
-## Checks
+The numerical tests check pure classes, known mixtures, a partial right/bottom boundary, complete non-overlapping coverage, thresholds including 100%, invalid inputs, grid weighting, native output shape and heatmap color. Tests also compare grid totals to genuine model predictions, inspect the ZIP and confirm that segmentation metadata survives grid changes. Browser instrumentation observed **one** model-run POST through grid changes, layer changes, cell inspection and export. Loading another image invalidated the old scene ID.
 
-| Check | Result |
+The Analytics checks compared the six absolute learning-rate values for each epoch to the optimizer's zero-based schedule. The archived values cover epochs 1–34. Epochs 35–40 in the learning-rate chart are explicitly scheduled. The independent metric history has a gap at 35, and epochs 36–40 retain their recovered display precision. The dashboard test exercised the V2 missing-Test state, filtered epoch/series CSV, SVG export, fullscreen inspection, and raw and true-class-normalized confusion counts on scene 3_14. The V1 history extract is tied to the SHA-256 recorded in the V1 Test report.
+
+Architecture checks displayed both original XML renderings and the archived toolchain SVG. The browser read the original XML, downloaded local SVGs and exercised zoom, pan, fit and fullscreen. The toolchain overview is available in the release as SVG only.
+
+## Browser captures
+
+| Page or interaction | Screenshot |
 | --- | --- |
-| Original project suite with real-model integration enabled | 135 passed, 5 CUDA-only cases skipped |
-| Studio backend, release and live HTTP acceptance | 7 passed |
-| Five-page Playwright workflow in Edge | 1 passed |
-| Ruff, Python compilation, package consistency | Passed |
-| TypeScript checking and Vite production build | Passed |
+| Overview | [Project overview](screenshots/overview.png) |
+| Segmentation | [Live prediction and exports](screenshots/segmentation.png) |
+| Obstacle Density | [Grid overlay and global statistics](screenshots/density.png) · [Selected vegetation zone](screenshots/density-zone.png) |
+| Dataset | [Partition inventory and contract](screenshots/dataset.png) |
+| Analytics | [Performance Overview](screenshots/analytics-overview.png) · [Training Dynamics](screenshots/analytics-training.png) · [Test Evaluation](screenshots/analytics-test.png) · [Training Configuration & Efficiency](screenshots/analytics-config.png) |
+| Architecture | [Original VGG16-BN U-Net](screenshots/architecture.png) · [Original segmentation workflow](screenshots/workflow.png) · [Archived development toolchain](screenshots/toolchain.png) |
 
-The service test checked all encoder, decoder and head tensor shapes on a real CPU forward pass. Scientific-data checks verified scene totals, release availability, the epoch-35 gap, rounded Kaggle observations and the demo fingerprint. The UI distinguishes archived Test results from live image composition. The CPU-only installation provides no CUDA performance measurements.
+## Reproduce
 
-Run the following commands in a second PowerShell window from the project root while Studio is running. The live and browser checks each use and replace the current scene. Run them sequentially in a disposable local session. Install test tooling once with ` .\.venv\Scripts\python -m pip install -r requirements-ci.txt ` if needed.
+Start Studio using the [Windows launcher instructions](README.md). Open a second PowerShell window in this worktree. The live Python tests replace the scene on port 8765. Run those checks in a disposable session. The browser test starts and stops its own loopback server on port 18765.
 
 ```powershell
 $env:POTSDAM_MODEL_INTEGRATION = '1'
@@ -48,11 +52,22 @@ $env:POTSDAM_MODEL_INTEGRATION = '1'
 .\.venv\Scripts\python -m pytest -q -s app/tests
 .\.venv\Scripts\python -m ruff check .
 .\.venv\Scripts\python -m compileall -q app/backend app/tests
-.\.venv\Scripts\python -m pip check
 npm.cmd --prefix app/frontend run build
 npm.cmd --prefix app/frontend test
 ```
 
-The browser test defaults to installed Microsoft Edge and refreshes the screenshot files. With Google Chrome installed, set `$env:STUDIO_BROWSER = 'chrome'` to use it instead. The build's runtime image URL is provided by the local API. Vite also emits a size advisory for the chart-containing JavaScript bundle.
+The optional real validation-batch test needs its materialized validation example. External segmentation, density analysis and the browser demonstration work with the checked-in demo and the released model. The browser suite defaults to installed Microsoft Edge, refreshes the screenshots and accepts `$env:STUDIO_BROWSER='chrome'` for a local Chrome installation. Vite reports its chart-bundle size advisory and leaves the locally served overview-image URL for runtime resolution.
 
-The app branch starts at release commit `8427e4f01733a4ced530b976514883f0d559d01f`. The checked model SHA-256 is `e78357a5e238fd7eed971c51e580105c2aba63f209e234d8a887e403e66895d6`. Application acceptance used inference and existing evidence only. The benchmark and model records retain their released contents.
+## Change inventory
+
+| Area | Files |
+| --- | --- |
+| Guidance | Root README, version-aware Start-Studio.ps1, app README and this verification record |
+| Service | New app/backend/density.py. Updated inference.py, main.py and science.py |
+| Evidence for presentation | New app/assets/architecture.svg, workflow.svg and baseline-history.json. Existing source XML, benchmark reports, diagrams and weights are retained at the baseline revision |
+| Frontend | Updated playwright.config.ts, index.html, package.json, package-lock.json, data.ts, main.tsx and studio.css. Added analysis.css and render-diagrams.cjs |
+| Components | Added MapView.tsx and Plot.tsx. Removed the archived prediction gallery from UI.tsx |
+| Pages | Updated Overview.tsx and Workspace.tsx. Moved the retained Dataset page out of Research.tsx. Added Density.tsx, Analytics.tsx and Architecture.tsx. Retired Research.tsx and the older dashboard screenshot |
+| Tests and captures | New test_density.py, extended test_live.py and studio.spec.ts, and the twelve browser captures linked above |
+
+V1.1 exposes native class-index masks, row-major cell counts, half-open pixel bounds and versioned export metadata for a future V1.2 analysis. The evidence here validates two-dimensional land cover and grid arithmetic. Radio LoS and RF performance require additional inputs and independent validation.

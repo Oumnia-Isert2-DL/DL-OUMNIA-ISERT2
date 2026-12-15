@@ -8,7 +8,10 @@ Push-Location $PSScriptRoot
 try {
     & $python -c 'import fastapi, uvicorn, pydantic, torchvision, PIL'
     if ($LASTEXITCODE -ne 0) { throw 'Missing Python dependencies. Follow the initial installation in app/README.md.' }
-    if (!(Test-Path -LiteralPath (Join-Path $frontend 'dist\index.html'))) {
+    $builtIndex = Join-Path $frontend 'dist\index.html'
+    $currentUi = (Test-Path -LiteralPath $builtIndex) -and
+        (Select-String -LiteralPath $builtIndex -Pattern 'name="studio-version" content="1.1"' -SimpleMatch -Quiet)
+    if (!$currentUi) {
         if (!(Test-Path -LiteralPath (Join-Path $frontend 'node_modules\vite'))) {
             throw 'Install frontend dependencies with npm.cmd ci --prefix app/frontend.'
         }

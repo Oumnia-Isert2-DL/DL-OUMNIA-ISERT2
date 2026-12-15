@@ -118,6 +118,23 @@ def test_live_upload_to_all_exports(size):
         for kind, content in artifacts.items():
             ext = "png" if kind in ("raw", "color", "overlay") else kind
             assert archive.read(f"acceptance_{kind}.{ext}") == content
+    for grid_size in (64, 31):
+        before = proc.memory_info().rss
+        grid = js(path + f"/density?size={grid_size}")
+        print(
+            f"grid {size} / {grid_size}: {grid['seconds']:.5f} s; server RSS after {proc.memory_info().rss / 2**20:.1f} MiB (before {before / 2**20:.1f})"
+        )
+        assert grid["totals"] == [r["pixels"] for r in result["classes"]]
+        assert sum(grid["category_pixels"]) == ids.size
+        assert grid["rows"] * grid["cols"] == len(grid["counts"])
+    with zipfile.ZipFile(io.BytesIO(call(path + "/density/zip?size=31"))) as archive:
+        manifest = json.loads(archive.read("analysis.json"))
+        assert manifest["segmentation"] == result
+        assert sum(c["pixels"] for c in manifest["cells"]) == ids.size
+        for kind in ("combined", "building", "vegetation", "paved", "overlay"):
+            assert raster(archive.read(kind + ".png")).shape == (*ids.shape, 3)
+    assert js(path)["result"] == result
+    assert js("health")["model_loads"] == 1
     call(path, method="DELETE")
     with pytest.raises(urllib.error.HTTPError) as gone:
         call(path)

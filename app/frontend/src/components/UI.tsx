@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
-import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  ScanLine,
-} from "lucide-react";
-import { useState } from "react";
-import { fmt, pct, shortNames, type Science } from "../data";
+import { ArrowUpRight, ScanLine } from "lucide-react";
+
+import { pct, shortNames, type Science } from "../data";
 
 export function Card({
   title,
@@ -122,83 +116,6 @@ export function Comparison({
         ))}
       </div>
     </>
-  );
-}
-export function Gallery({
-  data,
-  release = "v2.1",
-  compact = false,
-}: {
-  data: Science;
-  release?: string;
-  compact?: boolean;
-}) {
-  const examples = data.reports[release].examples;
-  const keys = Object.keys(examples)
-    .sort()
-    .sort(
-      (a, b) => Number(b === "3_14_difficult") - Number(a === "3_14_difficult"),
-    );
-  const [idx, set] = useState(0);
-  const key = keys[idx % keys.length],
-    record = examples[key];
-  const url = "/api/examples/" + release + "/" + key;
-  return (
-    <div className={"gallery " + (compact ? "compact" : "")}>
-      <div className="gallery-top">
-        <span>
-          <MapPin size={13} /> Scene {record.scene}
-        </span>
-        <span className="chip">
-          {key.endsWith("successful") ? "Successful crop" : "Difficult crop"}
-        </span>
-      </div>
-      <div className="panels">
-        {(compact
-          ? ["rgb", "prediction"]
-          : ["rgb", "gt", "prediction", "overlay"]
-        ).map((p) => (
-          <figure key={p}>
-            <img
-              src={url + "?panel=" + p}
-              alt={p + " for scene " + record.scene}
-            />
-            <figcaption>
-              {
-                {
-                  rgb: "Original RGB",
-                  gt: "Ground truth",
-                  prediction: "Prediction",
-                  overlay: "Overlay",
-                }[p]
-              }
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-      <div className="gallery-bottom">
-        <span className="mono">
-          Crop {fmt(record.index)} · IoU {pct(record.miou)}
-        </span>
-        <div className="stepper">
-          <button
-            aria-label="Previous example"
-            onClick={() => set((idx + keys.length - 1) % keys.length)}
-          >
-            <ChevronLeft />
-          </button>
-          <small>
-            {idx + 1} / {keys.length}
-          </small>
-          <button
-            aria-label="Next example"
-            onClick={() => set((idx + 1) % keys.length)}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 export function SourceLink({

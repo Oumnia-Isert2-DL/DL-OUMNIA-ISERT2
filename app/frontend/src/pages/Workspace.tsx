@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  go,
   fmt,
   sceneURL,
   shortNames,
@@ -40,10 +41,12 @@ export function Workspace({
   data,
   health,
   active,
+  onScene,
 }: {
   data: Science;
   health: Health;
   active: boolean;
+  onScene: (s: Status | null) => void;
 }) {
   const [state, set] = useState<Status | null>(null),
     [action, setAction] = useState(""),
@@ -59,18 +62,30 @@ export function Workspace({
     !!state && ["queued", "predicting", "summarizing"].includes(state.stage);
   const busy = !!action || running;
   useEffect(() => {
-    const id = sessionStorage.getItem(sessionKey);
-    if (!id) return;
-    let live = true;
-    api<Status>("scenes/" + id)
-      .then((s) => {
-        if (live) set(s);
-      })
-      .catch(() => {
-        if (live) sessionStorage.removeItem(sessionKey);
-      });
+    let live = true,
+      revision = 0;
+    async function refresh() {
+      const ticket = ++revision;
+      try {
+        const active = await api<Status | null>("active");
+        if (live && ticket === revision) {
+          set(active);
+          setErr("");
+        }
+      } catch (e) {
+        if (live) setErr((e as Error).message);
+      }
+    }
+    const changed = (e: StorageEvent) => {
+      if (e.key === sessionKey) void refresh();
+    };
+    void refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", changed);
     return () => {
       live = false;
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", changed);
     };
   }, []);
   useEffect(() => {
@@ -98,6 +113,7 @@ export function Workspace({
       clearTimeout(poll.current);
     };
   }, [running, state?.image.id]);
+  useEffect(() => onScene(state), [state, onScene]);
   async function load(file?: File) {
     if (busy) return;
     setErr("");
@@ -111,7 +127,7 @@ export function Workspace({
         file ? "scenes?filename=" + encodeURIComponent(file.name) : "demo",
         { method: "POST", body: file },
       );
-      sessionStorage.setItem(sessionKey, im.id);
+      localStorage.setItem(sessionKey, im.id);
       set(await api<Status>("scenes/" + im.id));
       setOpacity(0.45);
       setVisible(7);
@@ -127,7 +143,7 @@ export function Workspace({
     setAction("Resetting");
     try {
       await api("scenes/" + state.image.id, { method: "DELETE" });
-      sessionStorage.removeItem(sessionKey);
+      localStorage.removeItem(sessionKey);
       set(null);
       setErr("");
     } catch (e) {
@@ -148,6 +164,7 @@ export function Workspace({
           method: "POST",
         }),
       );
+      localStorage.setItem(sessionKey, state.image.id + "-" + Date.now());
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -309,6 +326,12 @@ export function Workspace({
               {res.device.toUpperCase()}
             </span>
           </div>
+          <button
+            className="primary density-action"
+            onClick={() => go("Obstacle Density")}
+          >
+            Analyze Obstacle Density <ArrowRight size={16} />
+          </button>
           <Inspector
             key={im.id}
             image={im}
@@ -331,7 +354,7 @@ export function Workspace({
                       "conic-gradient(" +
                       res.classes
                         .map(
-                          (c, i) =>
+                          (_, i) =>
                             data.contract.target_colors[i] +
                             " " +
                             res.classes

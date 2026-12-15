@@ -8,6 +8,7 @@ from functools import lru_cache
 from pydantic import BaseModel
 
 from app.backend.inference import ROOT
+from segmentation.optimized import lr_fraction
 
 
 def read(path):
@@ -23,6 +24,10 @@ class Science(BaseModel):
     epochs: int
     history: list[dict]
     v2: dict
+    learning_rates: list[dict]
+    baseline: dict
+    v2_config: dict
+    environment: dict
     recipe: dict
     demo: dict
 
@@ -44,11 +49,13 @@ def science():
         "buildings_iou",
         "vegetation_iou",
         "paved_iou",
+        "epoch_seconds",
     )
     rows = {
         r["epoch"]: {
             **{k: r[k] for k in keys},
             "rates": r["learning_rates"],
+            "monitor_miou": (r.get("monitor") or {}).get("miou"),
             "source": "Colab",
         }
         for r in archive
@@ -70,10 +77,32 @@ def science():
     )
     manifest = read("configs/data/splits.json")
     params = read(f"{source}/metadata.json")["parameters"]
+    recipe = read(f"{source}/config.json")
+    groups = [f"encoder_{i}_decay" for i in range(1, 6)] + ["decoder_head_decay"]
+    peaks = [*recipe["encoder_peak_rates"], recipe["learning_rate"]]
+    lr_rows = []
+    for epoch in range(1, completed + 1):
+        recorded = rows.get(epoch, {}).get("rates")
+        values = (
+            [recorded[k] for k in groups]
+            if recorded
+            else [p * lr_fraction(epoch - 1, recipe) for p in peaks]
+        )
+        lr_rows.append(
+            dict(
+                epoch=epoch,
+                source="Recorded" if recorded else "Scheduled",
+                **dict(zip(groups, values)),
+            )
+        )
     return Science(
         reports=reports,
         release=record,
-        recipe=read(f"{source}/config.json"),
+        recipe=recipe,
+        learning_rates=lr_rows,
+        baseline=read("app/assets/baseline-history.json"),
+        v2_config=read("configs/finetune_v2.json"),
+        environment=read(f"{source}/metadata.json")["provenance"],
         contract=read("configs/data/label_contract.json"),
         partitions=manifest["summary"],
         parameters={k: v for k, v in params.items() if isinstance(v, int)},
