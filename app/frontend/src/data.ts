@@ -1,20 +1,23 @@
 export type Page =
-  | "Overview"
+  | "Home"
   | "Segmentation"
   | "Obstacle Density"
+  | "Line of Sight"
   | "Dataset"
   | "Analytics"
   | "Architecture";
 export const pages: Page[] = [
-  "Overview",
+  "Home",
   "Segmentation",
   "Obstacle Density",
+  "Line of Sight",
   "Dataset",
   "Analytics",
   "Architecture",
 ];
 export const titles: Record<Page, [string, string]> = {
-  Overview: ["Project overview", "Aerial segmentation for 5G network planning"],
+  "Line of Sight": ["Probable LoS", "2D geometric analysis"],
+  Home: ["Project overview", "Aerial segmentation for 5G network planning"],
   Segmentation: [
     "Segmentation workspace",
     "Inspect land cover at the original image resolution.",
@@ -182,7 +185,7 @@ export function fromHash() {
   return (
     pages.find(
       (p) => p.toLowerCase().replaceAll(" ", "-") === location.hash.slice(1),
-    ) || "Overview"
+    ) || "Home"
   );
 }
 export function sceneURL(id: string) {

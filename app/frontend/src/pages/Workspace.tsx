@@ -332,6 +332,12 @@ export function Workspace({
           >
             Analyze Obstacle Density <ArrowRight size={16} />
           </button>
+          <button
+            className="primary density-action"
+            onClick={() => go("Line of Sight")}
+          >
+            Analyze line of sight
+          </button>
           <Inspector
             key={im.id}
             image={im}

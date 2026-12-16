@@ -8,6 +8,7 @@ import {
   Cpu,
   Database,
   Grid2x2,
+  ScanEye,
   Layers3,
   LayoutDashboard,
   PanelLeftClose,
@@ -23,7 +24,8 @@ import {
   type Science,
   type Status,
 } from "./data";
-import { Overview } from "./pages/Overview";
+import { Home } from "./pages/Home";
+import { Los } from "./pages/Los";
 import { Workspace } from "./pages/Workspace";
 import { Dataset } from "./pages/Dataset";
 import { Density } from "./pages/Density";
@@ -41,6 +43,7 @@ const icons = [
   LayoutDashboard,
   ScanLine,
   Grid2x2,
+  ScanEye,
   Database,
   ChartNoAxesCombined,
   Blocks,
@@ -146,7 +149,7 @@ function App() {
             <b>{page}</b>
           </div>
           <div className="header-meta">
-            <span>App {health?.app_version ?? "V1.1"}</span>
+            <span>App {health?.app_version ?? "V1.2"}</span>
             <i />
             <span className="model-tag">
               <Activity size={13} /> Model {health?.model ?? "V2.1"}
@@ -164,7 +167,7 @@ function App() {
           ) : (
             <>
               {health.error && <p className="error">{health.error}</p>}
-              {page === "Overview" && <Overview data={data} />}
+              {page === "Home" && <Home />}
               <div hidden={page !== "Segmentation"}>
                 <Workspace
                   data={data}
@@ -175,6 +178,7 @@ function App() {
               </div>
               {page === "Dataset" && <Dataset data={data} />}{" "}
               {page === "Obstacle Density" && <Density state={scene} />}
+              {page === "Line of Sight" && <Los state={scene} />}
               {page === "Analytics" && <Analytics data={data} />}{" "}
               {page === "Architecture" && <Architecture />}
             </>

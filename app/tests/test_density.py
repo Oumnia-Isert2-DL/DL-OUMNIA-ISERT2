@@ -56,12 +56,15 @@ def test_true_edges_and_weighting():
     assert np.all(covered == 1)
     assert (g.rows, g.cols) == (2, 3)
     assert list(cells(g))[-1]["pixels"] == 9
-    assert g.category_pixels == [136, 0, 0, 73]
+    assert g.category_pixels == [136, 9, 0, 64]
     assert g.totals == [64, 9, 136]
     assert sum(g.histogram) == 6 and sum(g.category_cells) == 6
     for mode in MODES:
         img = heatmap(g, mode)
         assert img.size == (19, 11)
+        if mode == "weighted":
+            assert img.getpixel((18, 10)) == (221, 206, 82)
+            continue
         assert img.getpixel((18, 10)) == tuple(
             STOPS[-1 if mode in ("vegetation", "combined") else 0]
         )
@@ -109,7 +112,7 @@ def test_threshold_edges_and_exports():
     )
     assert ext == "zip"
     with zipfile.ZipFile(io.BytesIO(payload)) as z:
-        assert len(z.namelist()) == 7
+        assert len(z.namelist()) == 8
         for key in (*MODES, "overlay"):
             im = Image.open(io.BytesIO(z.read(key + ".png")))
             assert im.size == (40, 8)

@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
-from app.backend import density
+from app.backend import density, los
 from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio
 from app.backend.schemas import Export, Health, ImageInfo, Status
 from app.backend.science import Science, science
@@ -29,7 +29,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="1.1",
+    version="1.2",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -114,13 +114,17 @@ def active() -> Status | None:
     return studio.status
 
 
-def density_grid(scene, size, low, mid, high):
+def density_grid(scene, size, low, mid, high, wb, wv, wp):
     state = studio.get(scene)
     if state.stage != "complete" or studio.ids is None:
         raise HTTPException(409, "Complete segmentation before analyzing density.")
     if not 0 < low < mid < high < 100:
         raise HTTPException(422, "Thresholds must satisfy 0 < low < mid < high < 100.")
-    settings = density.Settings(size=size, low=low, mid=mid, high=high)
+    if not 0 <= wp <= wv <= wb <= 1:
+        raise HTTPException(422, "Require 0 ≤ paved ≤ vegetation ≤ buildings ≤ 1.")
+    settings = density.Settings(
+        size=size, low=low, mid=mid, high=high, wb=wb, wv=wv, wp=wp
+    )
     return density.analyze(studio.ids, settings), state.result
 
 
@@ -131,10 +135,13 @@ def density_stats(
     low: float = 25,
     mid: float = 50,
     high: float = 75,
+    wb: float = 1.0,
+    wv: float = 0.4,
+    wp: float = 0.0,
 ) -> density.Grid:
     studio.reserve()
     try:
-        grid, _ = density_grid(scene, size, low, mid, high)
+        grid, _ = density_grid(scene, size, low, mid, high, wb, wv, wp)
         return grid
     finally:
         studio.busy.release()
@@ -144,18 +151,21 @@ def density_stats(
 def density_export(
     scene: str,
     kind: density.Kind,
-    mode: density.Mode = "combined",
+    mode: density.Mode = "weighted",
     size: int = Query(64, ge=8, le=1024),
     low: float = 25,
     mid: float = 50,
     high: float = 75,
+    wb: float = 1.0,
+    wv: float = 0.4,
+    wp: float = 0.0,
     opacity: float = Query(0.65, ge=0, le=1),
     lines: bool = False,
     line_opacity: float = Query(0.35, ge=0, le=1),
 ):
     studio.reserve()
     try:
-        grid, result = density_grid(scene, size, low, mid, high)
+        grid, result = density_grid(scene, size, low, mid, high, wb, wv, wp)
         out, ext, mime = density.serialize(
             grid, result, studio.original[1], kind, mode, opacity, lines, line_opacity
         )
@@ -167,6 +177,53 @@ def density_export(
                 "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name)
             },
         )
+    finally:
+        studio.busy.release()
+
+
+@app.get("/api/scenes/{scene}/los/{kind}")
+def line_of_sight(
+    scene: str,
+    kind: Literal["view", "ray", "map", "overlay", "json", "csv", "zip"],
+    x: int,
+    y: int,
+    radius: int = Query(128, ge=1, le=4096),
+    step: int = Query(8, ge=1, le=256),
+    tx: int | None = None,
+    ty: int | None = None,
+    opacity: float = Query(0.65, ge=0, le=1),
+):
+    """Trace native semantic IDs from a paved observer. Coordinates use original pixels."""
+    studio.reserve()
+    try:
+        state = studio.get(scene)
+        if state.stage != "complete" or studio.ids is None:
+            raise HTTPException(409, "Complete segmentation before tracing.")
+        if kind == "ray":
+            if tx is None or ty is None:
+                raise HTTPException(422, "Supply both target coordinates.")
+            return los.inspect_ray(studio.ids, x, y, tx, ty, radius)
+        ids, stats = los.analyze(studio.ids, x, y, radius, step)
+        stats.update(
+            scene=scene,
+            filename=state.image.filename,
+            model=state.result.model,
+            checkpoint_sha256=state.result.checkpoint_sha256,
+        )
+        product = los.deliver(ids, stats, studio.original[1], kind, opacity)
+        if kind == "view":
+            return product
+        content, ext, mime = product
+        name = f"{Path(state.image.filename).stem}_los_{kind}.{ext}"
+        return Response(
+            content,
+            media_type=mime,
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name)
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     finally:
         studio.busy.release()
 

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([ValidateRange(1,65535)][int]$Port = 8766)
 $ErrorActionPreference = 'Stop'
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 $frontend = Join-Path $PSScriptRoot 'app\frontend'
@@ -10,7 +10,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Missing Python dependencies. Follow the initial installation in app/README.md.' }
     $builtIndex = Join-Path $frontend 'dist\index.html'
     $currentUi = (Test-Path -LiteralPath $builtIndex) -and
-        (Select-String -LiteralPath $builtIndex -Pattern 'name="studio-version" content="1.1"' -SimpleMatch -Quiet)
+        (Select-String -LiteralPath $builtIndex -Pattern 'name="studio-version" content="1.2"' -SimpleMatch -Quiet)
     if (!$currentUi) {
         if (!(Test-Path -LiteralPath (Join-Path $frontend 'node_modules\vite'))) {
             throw 'Install frontend dependencies with npm.cmd ci --prefix app/frontend.'
@@ -18,9 +18,9 @@ try {
         & npm.cmd --prefix $frontend run build
         if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
     }
-    Write-Host '5G Planning Studio | http://127.0.0.1:8765 | Ctrl+C to shut down'
-    & $python -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8765 --workers 1
-    if ($LASTEXITCODE -notin @(0, 130, -1073741510)) { throw 'Studio stopped with an error. Check the server output and whether port 8765 is in use.' }
+    Write-Host "5G Planning Studio | http://127.0.0.1:$Port | Ctrl+C to shut down"
+    & $python -m uvicorn app.backend.main:app --host 127.0.0.1 --port $Port --workers 1
+    if ($LASTEXITCODE -notin @(0, 130, -1073741510)) { throw "Studio stopped with an error. Check the server output and whether port $Port is in use." }
 } finally {
     Pop-Location
 }

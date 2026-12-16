@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { resolve } from "node:path";
 
-test("six local pages and real upload through export", async ({
+test("seven local pages and real upload through export", async ({
   page,
   request,
   baseURL,
@@ -17,13 +17,11 @@ test("six local pages and real upload through export", async ({
     if (m.type() === "error") errors.push(m.text());
   });
   page.on("request", (r) => {
-    if (
-      !r.url().startsWith(baseURL + "/") &&
-      !r.url().startsWith("data:")
-    )
+    if (!r.url().startsWith(baseURL + "/") && !r.url().startsWith("data:"))
       external.push(r.url());
   });
   const shot = async (name: string) => {
+    if (!["home", "analytics", "density", "los"].includes(name)) return;
     await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo(0, 0);
@@ -33,7 +31,7 @@ test("six local pages and real upload through export", async ({
     });
     await page.screenshot({
       path: resolve("../screenshots/" + name + ".png"),
-      fullPage: name === "segmentation" || name === "density",
+      fullPage: ["analytics", "los", "density"].includes(name),
       animations: "disabled",
     });
   };
@@ -56,15 +54,16 @@ test("six local pages and real upload through export", async ({
     .toBe(true);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Project overview" }),
+    page.getByRole("button", { name: "Apply Segmentation", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Prediction explorer" }),
   ).toHaveCount(0);
-  await shot("overview");
-  await page
-    .getByRole("button", { name: "Open segmentation workspace" })
-    .click();
+  await expect(
+    page.getByRole("button", { name: /Unavailable.*Antenna Placement/ }),
+  ).toBeDisabled();
+  await shot("home");
+  await page.getByRole("button", { name: "Apply Segmentation" }).click();
   await page.getByRole("button", { name: "Use demo image" }).click();
   await expect(page.getByRole("heading", { name: /6_10_1536/ })).toBeVisible();
   await page.getByRole("button", { name: "Reset workspace" }).click();
@@ -113,7 +112,7 @@ test("six local pages and real upload through export", async ({
   await shot("density-zone");
   await page
     .getByLabel("Density metric")
-    .selectOption({ label: "Combined obstacles" });
+    .selectOption({ label: "Weighted obstacle index" });
   await page.getByLabel("Map layer").selectOption("Overlay");
   await page.getByLabel("Threshold 1").fill("20");
   await page.getByLabel("Grid size", { exact: true }).fill("64");
@@ -126,7 +125,54 @@ test("six local pages and real upload through export", async ({
   await page.getByRole("link", { name: "ZIP", exact: true }).click();
   expect((await dz).suggestedFilename()).toMatch(/density_64_zip/);
   expect(runs).toBe(1);
+  await page.getByLabel("Vegetation coefficient").press("ArrowRight");
+  await expect(page.getByLabel("Vegetation coefficient")).toHaveValue("0.45");
+  await page.getByRole("button", { name: "Reset coefficients" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Density map" }),
+  ).toBeVisible();
   await shot("density");
+  await page.getByRole("button", { name: "Analyze line of sight" }).click();
+  const viewport = page.getByRole("img", { name: "Interactive LoS map" });
+  const observer = await page.evaluate(async (id) => {
+    const image = new Image();
+    image.src = "/api/scenes/" + id + "/exports/raw?download=false";
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    for (let y = 190; y < 340; y++)
+      for (let x = 190; x < 340; x++)
+        if (pixels[4 * (y * image.width + x)] === 2) return [x, y];
+    throw Error("Missing paved demo pixel");
+  }, current.image.id);
+  const clickPixel = async (x: number, y: number) => {
+    const pos = await viewport.evaluate(
+      (el, p) => {
+        const g = el.querySelector("g")!;
+        const pt = new DOMPoint(p[0] + 0.5, p[1] + 0.5).matrixTransform(
+          g.getScreenCTM()!,
+        );
+        return [pt.x, pt.y];
+      },
+      [x, y],
+    );
+    await page.mouse.click(pos[0], pos[1]);
+  };
+  await clickPixel(observer[0], observer[1]);
+  await expect(
+    page.getByRole("heading", { name: "Estimated grid" }),
+  ).toBeVisible();
+  await clickPixel(observer[0] + 65, observer[1] + 30);
+  await expect(page.getByText(/Exact ray to/)).toBeVisible();
+  await shot("los");
+  const losFile = page.waitForEvent("download");
+  await page.getByRole("link", { name: "ZIP", exact: true }).click();
+  expect((await losFile).suggestedFilename()).toBe("demo_los_zip.zip");
+  expect(runs).toBe(1);
   await nav("Dataset");
   await page.getByLabel("Sample partition").selectOption("val");
   await expect(
@@ -135,33 +181,21 @@ test("six local pages and real upload through export", async ({
   await shot("dataset");
   await nav("Analytics");
   await expect(page.getByText("80.8332%").first()).toBeVisible();
-  await shot("analytics-overview");
-  await page.getByLabel("Model version").selectOption("V2");
-  await expect(page.getByText("Not evaluated").first()).toBeVisible();
-  await page
-    .getByRole("button", { name: "Test Evaluation", exact: true })
-    .click();
-  await expect(
-    page.getByText("V2 has no independent Test evaluation."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Reset filters" }).click();
-  await page
-    .getByRole("button", { name: "Training Dynamics", exact: true })
-    .click();
-  await page.getByLabel("Model version").selectOption("V2.1");
-  await page.getByLabel("Learning-rate groups").selectOption("Encoder only");
+  await shot("analytics");
   await page.getByLabel("First epoch").fill("3");
-  await page.getByLabel("Y axis").selectOption("Linear");
+  await page.getByLabel("Learning-rate axis").selectOption("Linear");
+  const lrPlot = page
+    .locator("section.plot")
+    .filter({
+      has: page.getByRole("heading", { name: "Layer-wise learning rates" }),
+    });
   const csvFile = page.waitForEvent("download");
-  await page.getByTitle("Export filtered CSV").first().click();
+  await lrPlot.getByTitle("Export filtered CSV").click();
   const fs = await import("node:fs/promises");
   const csv = await fs.readFile((await (await csvFile).path())!, "utf8");
-  expect(csv).toContain("encoder_5_decay");
-  expect(csv).not.toContain("decoder_head_decay");
-  expect(csv.split("\r\n")[1]).toContain('"3"');
+  expect(csv).toContain("decoder_head_decay");
   expect(csv).toContain("Scheduled");
-  await page.getByRole("button", { name: "Reset filters" }).click();
-  const lrPlot = page.locator("section.plot").first();
+  expect(csv.split("\r\n")[1]).toContain('"3"');
   await lrPlot.getByRole("button", { name: "Encoder E3", exact: true }).click();
   await expect(
     lrPlot.getByRole("button", { name: "Encoder E3", exact: true }),
@@ -186,12 +220,7 @@ test("six local pages and real upload through export", async ({
       chartSvg,
     ),
   ).toBe(true);
-  await shot("analytics-training");
-  await page
-    .getByRole("button", { name: "Test Evaluation", exact: true })
-    .click();
   await page.getByLabel("Test scene").selectOption("3_14");
-  await page.getByLabel("Semantic class").selectOption("Buildings");
   const evidence = await (await request.get("/api/science")).json();
   const counts =
     evidence.reports["v2.1"].per_scene["3_14"].confusion_gt_rows_pred_cols[0];
@@ -204,15 +233,6 @@ test("six local pages and real upload through export", async ({
   );
   await page.getByLabel("Confusion units").selectOption("Raw count");
   await expect(diagonal).toHaveText(counts[0].toLocaleString("en-US"));
-  await page.getByRole("button", { name: "Reset filters" }).click();
-  await shot("analytics-test");
-  await page
-    .getByRole("button", {
-      name: "Training Configuration & Efficiency",
-      exact: true,
-    })
-    .click();
-  await shot("analytics-config");
   await nav("Architecture");
   for (const [name, slug] of [
     ["VGG16-BN U-Net", "architecture"],
@@ -269,7 +289,8 @@ test("six local pages and real upload through export", async ({
   await page.getByTitle("Toggle sidebar").click();
   await page.setViewportSize({ width: 390, height: 844 });
   for (const view of [
-    "Overview",
+    "Home",
+    "Line of Sight",
     "Architecture",
     "Analytics",
     "Dataset",

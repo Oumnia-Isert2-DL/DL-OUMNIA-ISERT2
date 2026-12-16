@@ -1,4 +1,4 @@
-# 5G Planning Studio V1.1
+# 5G Planning Studio V1.2
 
 Studio runs the released V2.1 Potsdam model on aerial imagery and lets you inspect the three predicted land-cover classes around potential radio sites. The browser UI and model run on the same Windows computer. A warmed server needs only a browser for the classroom demonstration.
 
@@ -7,7 +7,7 @@ Studio runs the released V2.1 Potsdam model on aerial imagery and lets you inspe
 Open PowerShell in the project. Use Python 3.11, Git LFS and Node.js with npm (tested with Node 24.11.1). These commands reuse the project's Python environment.
 
 ```powershell
-Set-Location 'C:\Users\Nadelta\Documents\5G DL V1.1'
+Set-Location 'C:\Users\Nadelta\Documents\5G DL V1.2'
 # For a fresh checkout only, create the environment and install the project's CPU stack.
 if (!(Test-Path .venv\Scripts\python.exe)) {
     py -3.11 -m venv .venv
@@ -28,18 +28,19 @@ The server verifies its 74,313,813-byte size and SHA-256 against the release rec
 ## Launch and demonstrate
 
 ```powershell
-Set-Location 'C:\Users\Nadelta\Documents\5G DL V1.1'
+Set-Location 'C:\Users\Nadelta\Documents\5G DL V1.2'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Studio.ps1
 ```
 
-Open [5G Planning Studio](http://127.0.0.1:8765). The launcher builds the frontend on its first run or when it finds an earlier UI version, then serves its static files and the API together on loopback. Look for the CPU/model status indicator.
+Open [5G Planning Studio](http://127.0.0.1:8766). The launcher builds the frontend on its first run or when it finds an earlier UI version, then serves its static files and the API together on loopback. Look for the CPU/model status indicator.
 
-1. From **Overview**, open **Segmentation**.
+1. From **Home**, choose **Apply Segmentation**.
 2. Choose **Use demo image** or drop a PNG/JPEG. Check the filename, dimensions and preview, then choose **Run segmentation**.
 3. Use **Compare** to pan the original and prediction together. **Mask** shows class boundaries. **1:1** switches to native pixel size. Adjust class visibility or opacity for the overlay.
 4. Inspect the per-class pixel counts. Download individual exports or **Download all (.zip)**. Reset the workspace to discard the active image and prediction.
 5. Choose **Analyze Obstacle Density** to inspect or export zones from the same prediction.
-6. Open **Dataset**, **Analytics** and **Architecture** to explore partition counts, training and Test evidence, and the original project diagrams.
+6. Choose **Analyze line of sight**, click a paved observation pixel and inspect individual target rays.
+7. Open **Dataset**, **Analytics** and **Architecture** to explore partition counts, training and Test evidence, and the original project diagrams.
 
 Press **Ctrl+C** in the launch window to shut down. Closing a browser tab leaves the server running. The server holds one active scene in memory. Replacing it, resetting the workspace or stopping the process releases that scene. Multiple tabs share the same workspace. Downloads go to the location selected by your browser.
 
@@ -51,7 +52,7 @@ Buildings are blue (#2776D2), trees and low vegetation share green (#28A65A), an
 
 ## Local HTTP API
 
-The machine-readable [OpenAPI contract](http://127.0.0.1:8765/openapi.json) is served locally. All routes below are relative to `/api`. Supply an opaque scene ID returned by upload or demo selection. If another tab replaces the active scene, its previous ID expires.
+The machine-readable [OpenAPI contract](http://127.0.0.1:8766/openapi.json) is served locally. All routes below are relative to `/api`. Supply an opaque scene ID returned by upload or demo selection. If another tab replaces the active scene, its previous ID expires.
 
 | Method and route | Input or response |
 | --- | --- |
@@ -67,7 +68,7 @@ The machine-readable [OpenAPI contract](http://127.0.0.1:8765/openapi.json) is s
 | GET /dataset/{partition} | Archived paired sample PNG for train, val or test |
 | GET /active | Current scene status and result, or JSON null |
 | GET /scenes/{id}/density | Native grid counts, dimensions, settings, aggregate distributions, minimum/maximum cell indices, interpolation palette and calculation duration |
-| GET /scenes/{id}/density/{kind} | Native PNG for combined, building, vegetation, paved or overlay. Other formats are csv, json and zip |
+| GET /scenes/{id}/density/{kind} | Native PNG for weighted, combined (raw), building, vegetation, paved or overlay. Other formats are csv, json and zip |
 | GET /diagrams/{name}/{format} | architecture and workflow support xml and svg. toolchain supports its archived svg. Set download=true to save |
 | GET /demo-image and GET /overview.jpg | Bundled aerial demo and display overview |
 
@@ -75,23 +76,36 @@ The raw PNG is an 8-bit single-channel image with values 0, 1 and 2. All three P
 
 HTTP 409 signals an operation in progress or a requested result that is not ready. Errors for unsupported formats, oversized data or undecodable content include a description. HTTP 503 on inference means the release needs attention. Check the health response and restart after restoring the weights.
 
-## Obstacle density
+## Weighted obstacle density
 
-Run segmentation once, then open **Analyze Obstacle Density**. Choose a grid size, layer and metric. Click a zone or its table ID to inspect bounds, counts and percentages. Drag to pan, zoom or fit the map. Change thresholds to compare category populations. Overlay opacity, the grid toggle and its line opacity apply independently. Use the table filter, density sort and pagination for large scenes.
+Select a preset or custom grid size (8–1024 px). Blocks start at the top left and include every original pixel exactly once. For each cell, the weighted index is 100 × (wb Nb + wv Nv + wp Np) / N. Default weights are 1.0 for buildings, 0.4 for vegetation and 0.0 for paving. Raw obstacle occupancy remains 100 × (Nb + Nv) / N. Global indices use the original class totals. Partial boundary cells contribute their actual pixel count. These coefficients are engineering heuristics. Vegetation includes both grass and trees.
 
-For a cell containing N source pixels, buildings, vegetation and paving have densities 100 × Nb/N, 100 × Nv/N and 100 × Np/N respectively. Combined obstacle density is 100 × (Nb + Nv)/N. Cells start at the top-left corner. The last row and column end at the actual image boundary. The global denominator is the original image pixel count. Classification uses combined obstacle density with inclusive lower cutoffs at 25, 50 and 75 percent. The four classes are Low, Moderate, High and Very high. The green–yellow–orange–red scale always spans 0–100% for the selected metric.
+Density requests accept `size`, `low`, `mid`, `high`, `wb`, `wv` and `wp`. Require 0 ≤ wp ≤ wv ≤ wb ≤ 1. The default classification cutoffs are 25%, 50% and 75% of the weighted index. Each cutoff belongs to the higher category. Cell IDs are row-major. Coordinates start at zero and exclude the right and bottom edges. Schema version 2 exports coefficients, raw occupancy, weighted and class-specific statistics, bounds and provenance. The ZIP includes five native heatmaps, the overlay, CSV and JSON. Overlay controls are `mode`, `opacity`, `lines` and `line_opacity`.
 
-The density endpoints take integer `size` (8–1024 px) and three percentage thresholds `low`, `mid`, `high` satisfying 0 < low < mid < high < 100. The initial cell size is 64 px, reduced on small images down to 8 px. A fully smaller image fits inside one partial cell. The API defaults to 64 px when no size is supplied. Grid calculations use the current raw class-index mask and expire with its scene ID. A stale ID returns 404. An unfinished segmentation returns 409.
+## Probable LoS — 2D Geometric Analysis
 
-The grid contract lists counts in row-major order as [building, vegetation, paved]. Index i corresponds to row floor(i / cols), column i modulo cols. The UI labels rows and columns starting at one. Raster coordinates start at zero and bounds exclude x1 and y1. Aggregate arrays follow the category order above. Each histogram bin covers ten percentage points. The last includes 100%. The complete JSON export includes explicit cell bounds, counts, percentages, thresholds, model provenance and display settings. The CSV has one row per zone. The ZIP contains all four heatmaps, the overlay, CSV and JSON. Control overlay export using `mode`, `opacity`, `lines` and `line_opacity`. Raster downloads preserve native dimensions.
+Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a paved pixel, then click a target to inspect its exact ray and the classes encountered. Choose **Place observer** to move it. Changing radius or sampling step clears stale results. **Recalculate** reuses your observer. Replacing the image invalidates the previous scene ID.
 
-Density measures predicted two-dimensional environmental occupancy. Regional differences or segmentation errors propagate directly into cell statistics. The descriptive cutoffs have no validated RF meaning. This analysis cannot independently establish LoS, building height, signal strength, propagation loss, RSRP, SINR or actual 5G coverage.
+| GET route relative to /api/scenes/{id} | Output |
+| --- | --- |
+| /los/view | Native paletted map as a PNG data URL, class counts, evaluated and unevaluated pixels, ray count, duration, parameters and model provenance |
+| /los/ray | Ordered touched pixels, encountered semantic class IDs and exact target classification |
+| /los/map, /los/overlay | Native color map or overlay PNG |
+| /los/csv, /los/json, /los/zip | Class statistics and analysis parameters, or the complete four-file bundle |
+
+All LoS routes take zero-based integer observer coordinates `x`, `y`, a Euclidean `radius` (1–4096 px, default 128) and a sampling `step` (1–256 px, default 8). The ray endpoint also requires `tx`, `ty`. Overlay opacity ranges from zero to one. Invalid observations or excessive work return 422, a stale scene returns 404, and incomplete segmentation returns 409.
+
+Integer supercover traversal includes both endpoints and both neighboring pixels at exact diagonal corner crossings. A building anywhere blocks the ray. Otherwise vegetation marks it vegetation-affected. Paving alone is potentially clear. The paved origin has a clear zero-length path. Density weights have no role in tracing.
+
+Step 1 evaluates every in-range pixel. A larger step samples centers of blocks in the image-clipped analysis bounding box. When a block center lies outside the disk, its nearest in-block point to the observer represents the in-range portion. The map applies the sample classification to that portion and enforces each pixel’s actual endpoint class. The exact selected-target ray can differ from the coarse estimate. Pixels outside the disk are unevaluated. Percentages use evaluated pixel counts. Native map PNG indices 0–3 denote clear, vegetation-affected, building-obstructed and unevaluated. A conservative four-million-visit limit rejects expensive maps and asks for an explicit change in step or radius.
+
+RGB supplies no obstacle height, antenna or terrain elevation, or frequency-dependent propagation inputs. This model cannot establish 3D LoS, Fresnel clearance, signal strength, coverage, RSRP, SINR or measured attenuation. The ITU references describe physical building blockage and vegetation effects. The coefficients in Studio are user-selected heuristics. [ITU-R P.1410-6, §§2.1 and 4.1](https://www.itu.int/rec/R-REC-P.1410-6-202308-I/en) · [ITU-R P.833-10, Attenuation in vegetation](https://www.itu.int/rec/R-REC-P.833-10-202109-I/en)
 
 ## Analytics
 
-**Performance Overview** compares the selected candidate and held-out scores by version. V2 retained a V1 fallback and has no independent Test result. **Training Dynamics** provides synchronized epoch charts, toggleable series and six absolute layer-wise learning rates. Use the group filter and linear/log axis, then export the filtered CSV or chart SVG. The training code applies `lr_fraction(epoch - 1, config)`. The chart reads measured learning rates through epoch 34 and explicitly labels epochs 35–40 as scheduled. Detailed Colab history ends at 34. Epoch 35 has no recovered observations, and epochs 36–40 have Kaggle display precision. Epoch 23 is the verified release. The epoch-40 checkpoint was not recovered.
+The single dashboard shows five release KPIs, V2.1 loss and Validation mIoU, six absolute learning rates, V1 versus V2.1 Test scores and a confusion matrix. Epoch filters affect the training charts. Scene filters affect Test charts. The top KPIs retain their published global population. Matrix row percentages use the full ground-truth row denominator. Charts offer series toggles and filtered CSV/SVG downloads.
 
-**Test Evaluation** filters by release, scene, metric and class. Matrix-row percentages divide by the complete true-class row count for the chosen population. Click a scene to filter or a matrix entry to inspect the error count. Aggregate mean IoU retains its original definition when classes are filtered. **Training Configuration & Efficiency** compares recipes and sums only recorded durations in the selected epoch range. V1 history and configuration were extracted from the verified epoch-15 release into a compact JSON so Studio can start without loading a second model. The V1 archive records 20 configured/completed epochs and contains measurements through 15. The app preserves missing V2 training history and separates V1 CE from V2.1's combined objective.
+Epoch 23 is the selected checkpoint. Original observations end at 34, epoch 35 is missing, and Kaggle epochs 36–40 retain display precision. The later learning rates are explicitly scheduled from the training implementation. V2 has no independent Test result.
 
 ## Original diagrams
 
@@ -109,6 +123,7 @@ app/
   backend/
     inference.py           release verification, active scene, prediction and exports
     density.py             native grid, categories, heatmaps and serialization
+    los.py                 native supercover geometry, statistics and exports
     schemas.py             typed health, image, status and result contracts
     science.py             archived evidence readers
     main.py                FastAPI routes, admission and static serving
@@ -119,7 +134,7 @@ app/
     src/
       main.tsx, data.ts, studio.css
       components/          shared UI, charts, map viewport and segmentation inspector
-      pages/               six application pages
+      pages/               seven application pages
     tests/studio.spec.ts
   tests/                   release, inference, HTTP and export acceptance tests
   screenshots/             browser captures of all pages, dashboard views and original diagrams
@@ -131,8 +146,8 @@ The demo is a byte-identical copy of the tracked Potsdam training tile identifie
 
 ## Development and verification
 
-After editing frontend sources, run `npm.cmd --prefix app/frontend run build` and refresh. Alternatively, run `npm.cmd --prefix app/frontend run dev` alongside the backend and use the Vite address on port 5173. The dev server proxies API requests to port 8765. Restart the launcher after editing backend code.
+After editing frontend sources, run `npm.cmd --prefix app/frontend run build` and refresh. Alternatively, run `npm.cmd --prefix app/frontend run dev` alongside the backend and use the Vite address on port 5173. The dev server proxies API requests to port 8766. Restart the launcher after editing backend code.
 
-The remaining roadmap starts with probable LoS (V1.2), followed by antenna placement, shadow-based height estimation, architecture comparison and final integration.
+The remaining roadmap starts with antenna placement, shadow-based height estimation, architecture comparison and final integration.
 
 For acceptance commands, screenshots, measured CPU timings and working-set observations, see the [verification record](VERIFICATION.md).

@@ -4,12 +4,19 @@ import { Card, PageTitle } from "../components/UI";
 import { MapView } from "../components/MapView";
 import { api, fmt, go, sceneURL, shortNames, type Status } from "../data";
 
-const modes = ["combined", "building", "vegetation", "paved"] as const;
+const modes = [
+  "weighted",
+  "building",
+  "vegetation",
+  "paved",
+  "combined",
+] as const;
 const labels = [
-  "Combined obstacles",
+  "Weighted obstacle index",
   "Buildings",
   "Vegetation",
   "Paved surfaces",
+  "Raw obstacle occupancy",
 ];
 const categories = ["Low", "Moderate", "High", "Very high"];
 const colors = ["#2776D2", "#28A65A", "#888F99"];
@@ -27,13 +34,25 @@ type Grid = {
   lowest: number;
   seconds: number;
   palette: number[][];
-  settings: { size: number; low: number; mid: number; high: number };
+  settings: {
+    wb: number;
+    wv: number;
+    wp: number;
+    size: number;
+    low: number;
+    mid: number;
+    high: number;
+  };
 };
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 const percentage = (n: number, total: number) =>
   ((100 * n) / total).toFixed(2) + "%";
-const fraction = (c: number[], mode: number) =>
-  (mode === 0 ? c[0] + c[1] : c[mode - 1]) / sum(c);
+const fraction = (g: Grid, c: number[], mode: number) =>
+  (mode === 0
+    ? g.settings.wb * c[0] + g.settings.wv * c[1] + g.settings.wp * c[2]
+    : mode === 4
+      ? c[0] + c[1]
+      : c[mode - 1]) / sum(c);
 function id(i: number, g: Grid) {
   return "R" + (1 + Math.floor(i / g.cols)) + "C" + (1 + (i % g.cols));
 }
@@ -51,13 +70,13 @@ function heat(g: Grid, mode: number) {
   const ctx = can.getContext("2d")!,
     px = ctx.createImageData(can.width, can.height);
   g.counts.forEach((c, i) =>
-    px.data.set([...rgb(fraction(c, mode), g.palette), 255], 4 * i),
+    px.data.set([...rgb(fraction(g, c, mode), g.palette), 255], 4 * i),
   );
   ctx.putImageData(px, 0, 0);
   return can.toDataURL();
 }
 function category(g: Grid, c: number[]) {
-  const f = 100 * fraction(c, 0);
+  const f = 100 * fraction(g, c, 0);
   return [g.settings.low, g.settings.mid, g.settings.high].filter((t) => f >= t)
     .length;
 }
@@ -96,6 +115,7 @@ export function Density({ state }: { state: Status | null }) {
   return <ActiveDensity key={state.image.id} state={state} />;
 }
 function ActiveDensity({ state }: { state: Status }) {
+  const [weights, setWeights] = useState([1, 0.4, 0]);
   const im = state.image,
     base = sceneURL(im.id),
     [size, changeSize] = useState(
@@ -125,6 +145,9 @@ function ActiveDensity({ state }: { state: Status }) {
     +threshold[2] < 100;
   const query = new URLSearchParams({
     size,
+    wb: String(weights[0]),
+    wv: String(weights[1]),
+    wp: String(weights[2]),
     low: threshold[0],
     mid: threshold[1],
     high: threshold[2],
@@ -175,7 +198,7 @@ function ActiveDensity({ state }: { state: Status }) {
     if (sort !== "Cell order")
       arr.sort(
         (a, b) =>
-          (fraction(g.counts[a], mode) - fraction(g.counts[b], mode)) *
+          (fraction(g, g.counts[a], mode) - fraction(g, g.counts[b], mode)) *
           (sort === "Highest first" ? -1 : 1),
       );
     return arr;
@@ -275,7 +298,7 @@ function ActiveDensity({ state }: { state: Status }) {
           className="thresholds"
           title="Descriptive category boundaries in percent"
         >
-          <small>Category thresholds (%)</small>
+          <small>Index thresholds (%)</small>
           <div>
             {threshold.map((v, i) => (
               <input
@@ -293,6 +316,33 @@ function ActiveDensity({ state }: { state: Status }) {
           </div>
         </div>
       </div>
+      <div className="controls weights">
+        <strong>Heuristic coefficients</strong>
+        {shortNames.map((name, i) => (
+          <label key={name}>
+            {name} · {weights[i].toFixed(2)}
+            <input
+              type="range"
+              aria-label={name + " coefficient"}
+              min={i === 2 ? 0 : weights[i + 1]}
+              max={i === 0 ? 1 : weights[i - 1]}
+              step=".05"
+              value={weights[i]}
+              onChange={(e) =>
+                setWeights(
+                  weights.map((v, j) => (i === j ? Number(e.target.value) : v)),
+                )
+              }
+            />
+          </label>
+        ))}
+        <button onClick={() => setWeights([1, 0.4, 0])}>
+          Reset coefficients
+        </button>
+        <button onClick={() => go("Line of Sight")}>
+          Analyze line of sight →
+        </button>
+      </div>
       {!valid && (
         <p role="alert">
           Use a grid size of 8–1024 px and three increasing thresholds between 0
@@ -308,19 +358,19 @@ function ActiveDensity({ state }: { state: Status }) {
               ["Grid cells", fmt(g.counts.length)],
               ...labels.map((s, i) => [
                 s,
-                percentage(fraction(g.totals, i), 1),
+                percentage(fraction(g, g.totals, i), 1),
               ]),
               [
                 "Highest",
                 id(g.highest, g) +
                   " · " +
-                  percentage(fraction(g.counts[g.highest], 0), 1),
+                  percentage(fraction(g, g.counts[g.highest], 0), 1),
               ],
               [
                 "Lowest",
                 id(g.lowest, g) +
                   " · " +
-                  percentage(fraction(g.counts[g.lowest], 0), 1),
+                  percentage(fraction(g, g.counts[g.lowest], 0), 1),
               ],
             ].map(([k, v]) => (
               <div key={k}>
@@ -339,7 +389,7 @@ function ActiveDensity({ state }: { state: Status }) {
                     " · " +
                     labels[mode] +
                     " " +
-                    percentage(fraction(g.counts[hover], mode), 1)
+                    percentage(fraction(g, g.counts[hover], mode), 1)
               }
             >
               <MapView
@@ -418,7 +468,7 @@ function ActiveDensity({ state }: { state: Status }) {
                           " · " +
                           labels[mode] +
                           " " +
-                          percentage(fraction(g.counts[hover], mode), 1)}
+                          percentage(fraction(g, g.counts[hover], mode), 1)}
                       </title>
                     </rect>
                   )}
@@ -479,8 +529,10 @@ function ActiveDensity({ state }: { state: Status }) {
               title={"Selected zone · " + id(selected, g)}
               detail={`Row ${1 + Math.floor(selected / g.cols)} · Column ${1 + (selected % g.cols)}`}
             >
-              <strong className="big">{percentage(fraction(c, 0), 1)}</strong>
-              <p>Combined obstacles · {categories[category(g, c)]}</p>
+              <strong className="big">
+                {percentage(fraction(g, c, 0), 1)}
+              </strong>
+              <p>Weighted index · {categories[category(g, c)]}</p>
               <Distribution counts={c} />
               <table>
                 <thead>
@@ -516,7 +568,7 @@ function ActiveDensity({ state }: { state: Status }) {
           </div>
           <div className="columns">
             <Card
-              title="Obstacle-density histogram"
+              title="Weighted index histogram"
               detail="Cell counts in ten percentage bands"
             >
               <div className="histogram">
@@ -609,7 +661,8 @@ function ActiveDensity({ state }: { state: Status }) {
                     "Buildings",
                     "Vegetation",
                     "Paved",
-                    "Obstacles",
+                    "Raw occupancy",
+                    "Weighted index",
                     "Category",
                   ].map((s) => (
                     <th key={s}>{s}</th>
@@ -623,8 +676,10 @@ function ActiveDensity({ state }: { state: Status }) {
                       <button onClick={() => select(i)}>{id(i, g)}</button>
                     </td>
                     <td>{fmt(sum(g.counts[i]))}</td>
-                    {[1, 2, 3, 0].map((m) => (
-                      <td key={m}>{percentage(fraction(g.counts[i], m), 1)}</td>
+                    {[1, 2, 3, 4, 0].map((m) => (
+                      <td key={m}>
+                        {percentage(fraction(g, g.counts[i], m), 1)}
+                      </td>
                     ))}
                     <td>{categories[category(g, g.counts[i])]}</td>
                   </tr>
@@ -654,7 +709,7 @@ function ActiveDensity({ state }: { state: Status }) {
               {[...modes, "overlay", "csv", "json", "zip"].map((k, i) => (
                 <a key={k} href={exports + k + settings} download>
                   <Download size={13} />
-                  {i < 4
+                  {i < modes.length
                     ? labels[i] + " PNG"
                     : k === "overlay"
                       ? "Overlay PNG"
@@ -664,9 +719,10 @@ function ActiveDensity({ state }: { state: Status }) {
             </div>
           </Card>
           <p className="muted">
-            Predicted two-dimensional occupancy. Category thresholds are
-            descriptive. Radio propagation and physical area require independent
-            measurements.
+            The index uses heuristic coefficients. Vegetation merges grass and
+            trees. Raw occupancy counts buildings and vegetation equally.
+            Category thresholds are descriptive. Radio propagation and physical
+            area require independent measurements.
           </p>
         </>
       )}

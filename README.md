@@ -8,9 +8,9 @@ This project classifies aerial RGB imagery into buildings, vegetation and paved 
 
 [Editable segmentation workflow](docs/diagrams/workflow_pipeline_5g.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
 
-## 5G Planning Studio V1.1
+## 5G Planning Studio V1.2
 
-Run V2.1 on a local aerial image, inspect its land-cover mask and map obstacle density by grid cell. The local app also includes the Analytics dashboard, original diagrams and a bundled Potsdam demo. [Windows setup and launcher](app/README.md) | [Verification and screenshots](app/VERIFICATION.md)
+Run V2.1 on a local aerial image, inspect its land-cover mask and map weighted obstacles by grid cell and trace probable 2D line of sight from a paved pixel. The local app also includes the Analytics dashboard, original diagrams and a bundled Potsdam demo. [Windows setup and launcher](app/README.md) | [Verification and screenshots](app/VERIFICATION.md)
 
 ## Data and model
 

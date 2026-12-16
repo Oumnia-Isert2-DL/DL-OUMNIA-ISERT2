@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +18,7 @@ from PIL import Image
 
 from data_pipeline.labels import CLASS_COLORS
 
-URL = "http://127.0.0.1:8765/api/"
+URL = "http://127.0.0.1:8766/api/"
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -62,7 +63,7 @@ def test_live_upload_to_all_exports(size):
     server_pid = next(
         c.pid
         for c in psutil.net_connections(kind="tcp")
-        if c.status == "LISTEN" and c.laddr.port == 8765
+        if c.status == "LISTEN" and c.laddr.port == 8766
     )
     proc = psutil.Process(server_pid)
     before = peak = proc.memory_info().rss
@@ -131,14 +132,49 @@ def test_live_upload_to_all_exports(size):
         manifest = json.loads(archive.read("analysis.json"))
         assert manifest["segmentation"] == result
         assert sum(c["pixels"] for c in manifest["cells"]) == ids.size
-        for kind in ("combined", "building", "vegetation", "paved", "overlay"):
+        for kind in (
+            "weighted",
+            "combined",
+            "building",
+            "vegetation",
+            "paved",
+            "overlay",
+        ):
             assert raster(archive.read(kind + ".png")).shape == (*ids.shape, 3)
+    tuned = js(path + "/density?size=31&wb=.8&wv=.2&wp=.1")
+    assert tuned["totals"] == grid["totals"]
+    assert tuned["global_weighted_percent"] == pytest.approx(
+        100 * np.dot(grid["totals"], [0.8, 0.2, 0.1]) / ids.size
+    )
+    paved = np.argwhere(ids == 2)
+    y, x = paved[np.argmin(((paved - np.array(ids.shape) // 2) ** 2).sum(axis=1))]
+    params = f"?x={x}&y={y}&radius=128&step=8"
+    before = peak = proc.memory_info().rss
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        job = pool.submit(js, path + "/los/view" + params)
+        while not job.done():
+            peak = max(peak, proc.memory_info().rss)
+            time.sleep(0.005)
+        analysis = job.result()
+    peak = max(peak, proc.memory_info().rss)
+    print(
+        f"LoS {size}, observer {x},{y} · {analysis['rays']} rays, {analysis['evaluated']} pixels, {analysis['seconds']:.5f}s; server RSS {before / 2**20:.1f} -> sampled peak {peak / 2**20:.1f} MiB"
+    )
+    assert analysis["evaluated"] + analysis["unevaluated"] == ids.size
+    assert sum(c["percent"] for c in analysis["classes"][:3]) == pytest.approx(100)
+    with zipfile.ZipFile(io.BytesIO(call(path + "/los/zip" + params))) as z:
+        assert json.loads(z.read("statistics.json"))["scene"] == scene["id"]
+        assert raster(z.read("map.png")).shape == ids.shape
+        assert raster(z.read("overlay.png")).shape == (*ids.shape, 3)
     assert js(path)["result"] == result
     assert js("health")["model_loads"] == 1
     call(path, method="DELETE")
     with pytest.raises(urllib.error.HTTPError) as gone:
         call(path)
     assert gone.value.code == 404
+    with pytest.raises(urllib.error.HTTPError) as stale:
+        call(path + "/los/view" + params)
+    assert stale.value.code == 404
 
 
 def test_rejected_inputs_leave_previous_image_available():
