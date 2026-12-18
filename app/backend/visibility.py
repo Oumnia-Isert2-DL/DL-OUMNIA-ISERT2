@@ -1,0 +1,199 @@
+"""Shared binary visibility for sampled scores, exact inspection and native maps."""
+
+import math
+
+import numpy as np
+from numba import njit
+from scipy import ndimage
+
+CLEAR, BLOCKED, UNASSESSED = 0, 2, 3
+COLORS = [(43, 169, 112), (0, 0, 0), (215, 76, 78), (0, 0, 0)]
+ROOF_BREAK_M = 1.0
+DISPLAY_BUDGET = 500_000_000
+
+
+def roof_support(mask, surface, ground, gsd):
+    """Separate structural interiors from stair-stepped edges and tiny DSM gaps."""
+    roofs = mask == 0
+    radius = max(1, round(3 * math.sqrt(mask.size) / 512))
+    interior = ndimage.binary_erosion(roofs, iterations=radius)
+    regions, count = ndimage.label(interior)
+    if not count:
+        interior = roofs
+    if count > 1:
+        nearest = ndimage.distance_transform_edt(
+            ~interior, return_distances=False, return_indices=True
+        )
+        regions = regions[tuple(nearest)]
+    else:
+        regions = roofs.astype(np.int32)
+    regions[~roofs] = 0
+    profile = surface
+    support = 1 + interior.astype(np.uint8)
+    if ground is not None and gsd:
+        # DSM matching smears eave discontinuities across multiple pixels.
+        # Require interior support away from the final metre of eaves.
+        # The median affects boundary evidence only, never intersections.
+        depth = ndimage.distance_transform_edt(roofs) * gsd
+        # A later contact grazing only the uncertain fringe of the same
+        # predicted roof is insufficient evidence of structural re-entry.
+        support = (depth > 0.20).astype(np.uint8) + (depth > 1.0).astype(np.uint8)
+        profile = ndimage.median_filter(surface, size=5)
+        # Preserve continuity only through a pixel-scale notch on an elevated
+        # surface. A gap never becomes an obstacle or an eligible site.
+        edge = ndimage.distance_transform_edt(~roofs) * gsd <= 0.20
+        high = (surface - ground) >= 3
+        bridge = (mask == 2) & edge & high
+        regions[bridge] = -1
+    return regions, support, profile
+
+
+@njit(cache=True)
+def trace(data, x, y, tx, ty):
+    """Supercover ray. Return a binary decision or no assessment, plus first hit."""
+    mask, regions, core, profile, surface, ground, mount, receiver, vertical = data
+    host = regions[y, x] if mask[y, x] == 0 else 0
+    origin_zone = host
+    start = surface[y, x] if host else ground[y, x]
+    if vertical and math.isnan(start):
+        return UNASSESSED, -1, -1
+    dx, dy = tx - x, ty - y
+    d2 = dx * dx + dy * dy
+    if d2 == 0:
+        return CLEAR, -1, -1
+    slope = (ground[ty, tx] + receiver - start - mount) / d2
+    ax, ay = abs(dx), abs(dy)
+    sx, sy = (1 if dx > 0 else -1), (1 if dy > 0 else -1)
+    ix = iy = 0
+    unknown = False
+    previous = low = peak = profile[y, x]
+    while ix < ax or iy < ay:
+        decision = (2 * ix + 1) * ay - (2 * iy + 1) * ax
+        # At a corner, test both side contacts but neither alone constitutes
+        # crossing out of the host. Only the entered cell changes ray state.
+        corner = decision == 0
+        for k in range(3 if corner else 1):
+            entering = not corner or k == 2
+            px = x + (ix + int(decision <= 0 and k != 1)) * sx
+            py = y + (iy + int(decision >= 0 and (not corner or k != 0))) * sy
+            kind = mask[py, px]
+            zone = regions[py, px]
+            if kind != 0 and entering and zone != -1:
+                host = 0
+            if kind == 2 or (kind == 1 and not vertical):
+                continue
+            height = surface[py, px]
+            if host and kind == 0:
+                same = zone == host
+                if entering and same and vertical and core[py, px] == 2:
+                    # Test steps and valleys only on supported roof interiors.
+                    # DSM drops on the final eave cannot create a second roof.
+                    level = profile[py, px]
+                    if abs(level - previous) >= ROOF_BREAK_M or (
+                        peak - low >= ROOF_BREAK_M and level - low >= ROOF_BREAK_M
+                    ):
+                        same = False
+                    previous = level
+                    if level > peak:
+                        peak = low = level
+                    elif level < low:
+                        low = level
+                if same:
+                    continue
+                if entering:
+                    host = 0
+            if origin_zone and zone == origin_zone and not core[py, px] and vertical:
+                continue
+            if not vertical:
+                return BLOCKED, px, py
+            if math.isnan(height):
+                unknown = True
+                continue
+            along = (px - x) * dx + (py - y) * dy
+            if height >= start + mount + slope * along:
+                return BLOCKED, px, py
+        if decision <= 0:
+            ix += 1
+        if decision >= 0:
+            iy += 1
+    return (UNASSESSED if unknown else CLEAR), -1, -1
+
+
+@njit(cache=True)
+def raster(data, x, y, radius, step, outdoor):
+    mask = data[0]
+    h, w = mask.shape
+    result = np.full((h, w), UNASSESSED, np.uint8)
+    for ty in range(max(0, y - radius), min(h, y + radius + 1), step):
+        for tx in range(max(0, x - radius), min(w, x + radius + 1), step):
+            if (outdoor and mask[ty, tx] == 0) or (tx - x) ** 2 + (
+                ty - y
+            ) ** 2 > radius**2:
+                continue
+            result[ty, tx] = trace(data, x, y, tx, ty)[0]
+    return result
+
+
+class Visibility:
+    def __init__(self, mask, geometry=None):
+        self.mask = mask
+        self.geometry = geometry
+        zeros = np.zeros(mask.shape, dtype=np.float64)
+        surface = np.asarray(geometry.surface) if geometry else zeros
+        ground = (
+            np.asarray(geometry.ground)
+            if geometry and geometry.ground is not None
+            else None
+        )
+        regions, core, profile = roof_support(
+            mask, surface, ground, geometry.gsd if geometry else None
+        )
+        self.data = (
+            mask,
+            regions,
+            core,
+            profile,
+            surface,
+            ground if ground is not None else zeros,
+            float(geometry.mount) if geometry else 0.0,
+            float(geometry.receiver) if geometry else 0.0,
+            geometry is not None,
+        )
+
+    def ray(self, x, y, tx, ty, audit=None):
+        code, px, py = trace(self.data, int(x), int(y), int(tx), int(ty))
+        g = self.geometry
+        if audit is not None and g:
+            tx_m = (
+                g.surface[y, x] if self.mask[y, x] == 0 else g.ground_m(x, y)
+            ) + g.mount
+            rx_m = g.ground_m(tx, ty) + g.receiver
+            audit.update(
+                source=g.settings["source"],
+                tx_ground_m=g.ground_m(x, y),
+                tx_m=None if math.isnan(tx_m) else tx_m,
+                rx_ground_m=g.ground_m(tx, ty),
+                rx_m=rx_m,
+                first_hit=None,
+            )
+            if code == BLOCKED:
+                dx, dy = tx - x, ty - y
+                t = ((px - x) * dx + (py - y) * dy) / (dx * dx + dy * dy)
+                audit["first_hit"] = dict(
+                    x=px,
+                    y=py,
+                    class_id=int(self.mask[py, px]),
+                    t=t,
+                    ground_m=g.ground_m(px, py),
+                    height_agl_m=g.z[py, px],
+                    surface_m=g.surface[py, px],
+                    ray_m=tx_m + t * (rx_m - tx_m),
+                )
+        return code
+
+    def image(self, x, y, radius, outdoor=False):
+        h, w = self.mask.shape
+        width, height = min(w, 2 * radius + 1), min(h, 2 * radius + 1)
+        visits = width * height * (width + height + min(width, height))
+        stride = max(1, math.ceil(math.sqrt(visits / DISPLAY_BUDGET)))
+        return raster(self.data, int(x), int(y), int(radius), stride, outdoor)

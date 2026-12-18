@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Expand, Minus, Plus, Scan } from "lucide-react";
 
 export function MapView({
@@ -7,11 +7,17 @@ export function MapView({
   children,
   hover,
   select,
+  marker,
   label,
 }: {
   width: number;
   height: number;
   children: ReactNode;
+  marker?: {
+    x: number;
+    y: number;
+    render: (left: number, top: number, right: number) => ReactNode;
+  };
   label: string;
   hover?: (x: number, y: number) => void;
   select?: (x: number, y: number) => void;
@@ -20,6 +26,24 @@ export function MapView({
     layer = useRef<SVGGElement>(null);
   const [zoom, setZoom] = useState(1),
     [pos, pan] = useState([0, 0]);
+  // Zoom around the selected pixel center. Unmarked maps retain their center zoom.
+  const cx = marker ? marker.x + 0.5 : width / 2;
+  const cy = marker ? marker.y + 0.5 : height / 2;
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const hasMarker = !!marker;
+  useLayoutEffect(() => {
+    const svg = layer.current?.ownerSVGElement;
+    if (!svg || !hasMarker) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setViewport(entry.contentRect),
+    );
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [hasMarker]);
+  // SVG viewBox uses xMidYMid meet. Account for the gutters on either axis.
+  const fit = Math.min(viewport.width / width, viewport.height / height);
+  const left = (viewport.width - width * fit) / 2 + (pos[0] + cx) * fit;
+  const top = (viewport.height - height * fit) / 2 + (pos[1] + cy) * fit;
   const drag = useRef<{
     x: number;
     y: number;
@@ -108,9 +132,17 @@ export function MapView({
       >
         <g
           ref={layer}
-          transform={`translate(${pos[0] + (width * (1 - zoom)) / 2} ${pos[1] + (height * (1 - zoom)) / 2}) scale(${zoom})`}
+          transform={`translate(${pos[0] + cx * (1 - zoom)} ${pos[1] + cy * (1 - zoom)}) scale(${zoom})`}
         >
           {children}
+          {marker && fit > 0 && (
+            <g
+              transform={`translate(${cx} ${cy}) scale(${1 / (zoom * fit)})`}
+              pointerEvents="none"
+            >
+              {marker.render(left, top, viewport.width - left)}
+            </g>
+          )}
         </g>
       </svg>
     </div>

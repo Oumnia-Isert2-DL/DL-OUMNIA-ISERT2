@@ -388,7 +388,7 @@
 
 .launcher {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(12px, 1.5vw, 24px);
   padding: 8px 0 20px;
 }
@@ -512,7 +512,7 @@
 .links button[aria-pressed="true"] {
   border-color: #789fd1;
 }
-@media (max-width: 900px) {
+@media (max-width: 1160px) {
   .launcher {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -544,3 +544,102 @@
 .launcher .service:disabled {
   opacity: 0.83;
 }
+
+.rooftop .primary {
+  width: 100%;
+}
+.rooftop .kpi-strip {
+  margin: 1rem 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rooftop .kpi-strip > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.rooftop .kpi-strip strong {
+  font-size: clamp(0.94rem, 1.3vw, 1.15rem);
+}
+.rooftop .links {
+  gap: 0.4rem;
+}
+.rooftop .links a {
+  padding: 0.48rem 0.52rem;
+}
+.rooftop .map-surface {
+  height: clamp(340px, 55vh, 690px);
+  cursor: grab;
+}
+.rooftop .map-surface:active {
+  cursor: grabbing;
+}
+.rooftop .map-frame:fullscreen .map-surface {
+  height: 100vh;
+}
+.rooftop .los-legend {
+  margin-top: 0.85rem;
+  gap: 0.6rem 1rem;
+}
+.rooftop-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #c3d2e7;
+  font-size: 0.8rem;
+}
+.antenna-pin {
+  filter: drop-shadow(0 2px 3px #05152fa6);
+}
+@media (max-width: 800px) {
+  .rooftop .card-head {
+    flex-wrap: wrap;
+  }
+  .rooftop .map-surface {
+    height: min(92vw, 480px);
+  }
+}
+
+.vertical-settings input[type="number"] {
+  width: 7.8rem;
+}
+.height-note {
+  font-size: 0.8rem;
+  color: #adbed4;
+  line-height: 1.55;
+  margin: 0 0 1rem;
+}
+.geo-layout select {
+  max-width: 100%;
+  background: #0e1929;
+  border: 1px solid #34475e;
+  color: #dfebfb;
+  border-radius: 6px;
+  padding: 0.45rem;
+}
+.geo-layout .card-head {
+  flex-wrap: wrap;
+}
+.geo-layout .links {
+  margin-top: 0.8rem;
+}
+.geo-layout .los-legend {
+  margin-top: 0.75rem;
+}
+
+.rooftop .ray-breakdown p {
+  margin: 0.35rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.rooftop .ray-breakdown span {
+  float: right;
+}
+.rooftop .ray-breakdown p:first-child {
+  color: #57d99b;
+}
+.rooftop .ray-breakdown p:nth-child(2) {
+  color: #ff8989;
+}
+
+.advanced {margin: 0 0 18px;}
+.advanced summary {cursor:pointer;color:#91bcff;font-size:14px;width:fit-content;}
+.advanced[open] summary {margin-bottom:12px;}

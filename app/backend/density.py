@@ -68,6 +68,11 @@ class Grid(BaseModel):
     palette: list[tuple[int, int, int]]
 
 
+def weighted_fraction(counts, weights):
+    """Occupancy fraction for one count triplet or a matrix of triplets."""
+    return (counts @ weights) / counts.sum(axis=-1)
+
+
 def analyze(ids, settings):
     start = time.perf_counter()
     height, width = ids.shape
@@ -90,7 +95,7 @@ def analyze(ids, settings):
     if pixels.sum() != ids.size:
         raise ValueError("Unexpected class ID in reconstructed mask.")
     weights = (settings.wb, settings.wv, settings.wp)
-    obstacle = 100 * (counts @ weights) / pixels
+    obstacle = 100 * weighted_fraction(counts, weights)
     categories = np.searchsorted(
         [settings.low, settings.mid, settings.high], obstacle, side="right"
     )
@@ -102,7 +107,7 @@ def analyze(ids, settings):
         settings=settings,
         counts=counts.tolist(),
         totals=counts.sum(axis=0).tolist(),
-        global_weighted_percent=100 * (counts.sum(axis=0) @ weights) / ids.size,
+        global_weighted_percent=100 * weighted_fraction(counts.sum(axis=0), weights),
         category_cells=np.bincount(categories, minlength=4).tolist(),
         category_pixels=np.bincount(categories, weights=pixels, minlength=4)
         .astype(int)

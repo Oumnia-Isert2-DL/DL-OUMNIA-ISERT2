@@ -2,7 +2,9 @@ export type Page =
   | "Home"
   | "Segmentation"
   | "Obstacle Density"
+  | "Building Height Estimation"
   | "Line of Sight"
+  | "Antenna Placement"
   | "Dataset"
   | "Analytics"
   | "Architecture";
@@ -10,13 +12,17 @@ export const pages: Page[] = [
   "Home",
   "Segmentation",
   "Obstacle Density",
+  "Building Height Estimation",
   "Line of Sight",
+  "Antenna Placement",
   "Dataset",
   "Analytics",
   "Architecture",
 ];
 export const titles: Record<Page, [string, string]> = {
-  "Line of Sight": ["Probable LoS", "2D geometric analysis"],
+  "Antenna Placement": ["Antenna placement", "Geometric site suitability"],
+  "Building Height Estimation": ["Building heights", "Relative shadow lengths"],
+  "Line of Sight": ["Probable LoS", "Geometric visibility"],
   Home: ["Project overview", "Aerial segmentation for 5G network planning"],
   Segmentation: [
     "Segmentation workspace",
@@ -138,6 +144,8 @@ export type ImageInfo = {
   width: number;
   height: number;
   bytes: number;
+  potsdam_demo?: boolean;
+  reference_available?: boolean;
 };
 export type Stat = {
   id: number;

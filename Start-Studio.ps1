@@ -1,16 +1,16 @@
 [CmdletBinding()]
-param([ValidateRange(1,65535)][int]$Port = 8766)
+param([ValidateRange(1,65535)][int]$Port = 8769)
 $ErrorActionPreference = 'Stop'
 $python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 $frontend = Join-Path $PSScriptRoot 'app\frontend'
 if (!(Test-Path -LiteralPath $python)) { throw 'Create the project .venv first. See app/README.md.' }
 Push-Location $PSScriptRoot
 try {
-    & $python -c 'import fastapi, uvicorn, pydantic, torchvision, PIL'
+    & $python -c 'import fastapi, uvicorn, pydantic, torchvision, PIL, scipy.ndimage, numba'
     if ($LASTEXITCODE -ne 0) { throw 'Missing Python dependencies. Follow the initial installation in app/README.md.' }
     $builtIndex = Join-Path $frontend 'dist\index.html'
     $currentUi = (Test-Path -LiteralPath $builtIndex) -and
-        (Select-String -LiteralPath $builtIndex -Pattern 'name="studio-version" content="1.2"' -SimpleMatch -Quiet)
+        (Select-String -LiteralPath $builtIndex -Pattern 'name="studio-version" content="3.0"' -SimpleMatch -Quiet)
     if (!$currentUi) {
         if (!(Test-Path -LiteralPath (Join-Path $frontend 'node_modules\vite'))) {
             throw 'Install frontend dependencies with npm.cmd ci --prefix app/frontend.'

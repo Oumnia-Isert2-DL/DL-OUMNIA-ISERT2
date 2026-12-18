@@ -4,6 +4,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -18,7 +19,8 @@ from PIL import Image
 
 from data_pipeline.labels import CLASS_COLORS
 
-URL = "http://127.0.0.1:8766/api/"
+PORT = int(os.environ.get("STUDIO_TEST_PORT", "8769"))
+URL = f"http://127.0.0.1:{PORT}/api/"
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -63,7 +65,7 @@ def test_live_upload_to_all_exports(size):
     server_pid = next(
         c.pid
         for c in psutil.net_connections(kind="tcp")
-        if c.status == "LISTEN" and c.laddr.port == 8766
+        if c.status == "LISTEN" and c.laddr.port == PORT
     )
     proc = psutil.Process(server_pid)
     before = peak = proc.memory_info().rss
@@ -98,6 +100,108 @@ def test_live_upload_to_all_exports(size):
     ids = raster(artifacts["raw"])
     assert ids.dtype == np.uint8 and ids.shape == (size[1], size[0])
     assert set(np.unique(ids)) <= {0, 1, 2}
+    placement = js(path + "/placement/view")
+    site = placement["recommendation"]
+    assert "sites" not in placement
+    assert js(path + "/placement/json")["seconds"] == placement["seconds"]
+    if site:
+        x, y = site["x"], site["y"]
+        assert ids[y, x] == 0
+        assert site["score"] == pytest.approx(
+            100
+            * (
+                0.75
+                * site["clear_rays"]
+                / (site["total_rays"] - site["unassessed_rays"])
+                + 0.25 * (1 - placement["density_fraction"])
+            )
+        )
+        assert placement["map"].startswith("data:image/png;base64,")
+        print(
+            f"Rooftop ({x}, {y}), {site['total_rays']} rays, {placement['seconds']:.3f} s"
+        )
+    if size == (512, 512):
+        assert site and placement["suppressed_pixels"] > 0
+        survey = js(path + "/heights/view")
+        assert survey["estimated"] == 0 and survey["unresolved"] == 11
+        assert "acquisition" not in survey and survey["direction_deg"] is None
+        assert all(r["relative_index"] is None for r in survey["buildings"])
+        with zipfile.ZipFile(io.BytesIO(call(path + "/heights/zip"))) as z:
+            assert raster(z.read("heights.png")).shape[:2] == ids.shape
+            assert raster(z.read("shadows.png")).shape[:2] == ids.shape
+            assert (
+                json.loads(z.read("heights.json"))["buildings"] == survey["buildings"]
+            )
+            assert len(z.read("heights.csv").splitlines()) == 12
+        assert scene["potsdam_demo"]
+        flat = js(path + "/placement/json?mode=2d")
+        assert flat["geometry"]["mode"] == "2d"
+        assert flat["suppressed_pixels"] <= placement["suppressed_pixels"]
+        if scene["reference_available"]:
+            assert placement["geometry"]["source"] == "reference"
+            assert placement["comparison_2d"] == flat["recommendation"]
+            assert site["unassessed_rays"] == 0
+            assert site["clear_rays"] + site["obstructed_rays"] == site["total_rays"]
+            assert (x, y) == (161, 252)
+            assert (
+                placement["geometry"]["mount"] == 10
+                and placement["geometry"]["receiver"] == 1.5
+            )
+            previous = js(path + "/placement/json?mount=2")["recommendation"]
+            assert (previous["x"], previous["y"], previous["clear_rays"]) == (
+                160,
+                251,
+                167,
+            )
+            assert site["clear_rays"] == 171
+            with zipfile.ZipFile(io.BytesIO(call(path + "/placement/zip"))) as exported:
+                binary = raster(exported.read("rooftop-los.png"))
+                assert set(np.unique(binary)) == {0, 2, 3}
+                standalone = raster(call(path + f"/los/map?x={x}&y={y}"))
+                np.testing.assert_array_equal(binary, standalone)
+                row = next(
+                    csv.DictReader(
+                        io.StringIO(exported.read("antenna-placement.csv").decode())
+                    )
+                )
+                assert int(row["clear_rays"]) == site["clear_rays"]
+                assert (
+                    json.loads(exported.read("antenna-placement.json"))[
+                        "recommendation"
+                    ]
+                    == site
+                )
+            assert site["total_rays"] == flat["recommendation"]["total_rays"]
+            # Old eave/re-entry and car hits are now clear in both viewers.
+            for tx, ty in [(60, 450), (385, 230), (418, 232), (325, 418), (356, 418)]:
+                ray = js(
+                    path + f"/los/ray?mode=height&x=60&y=319&tx={tx}&ty={ty}&radius=725"
+                )
+                assert ray["classification"] == "Clear", ray["elevation"]
+            for tx, ty, kind in [(4, 0, 0), (46, 15, 1)]:
+                ray = js(
+                    path
+                    + f"/los/ray?mode=height&x={x}&y={y}&tx={tx}&ty={ty}&radius=725"
+                )
+                hit = ray["elevation"]["first_hit"]
+                assert binary[ty, tx] == 2 and hit["class_id"] == kind
+                assert hit["surface_m"] >= hit["ray_m"]
+                assert ray["elevation"]["tx_m"] == pytest.approx(56.44)
+                assert hit["ray_m"] == pytest.approx(
+                    56.44 + (ray["elevation"]["rx_m"] - 56.44) * hit["t"]
+                )
+        else:
+            assert placement["fallback_reason"] and flat["recommendation"] == site
+        with pytest.raises(urllib.error.HTTPError) as removed:
+            call(path + "/placement/json?mode=scenario&building=10")
+        assert removed.value.code == 422
+        assert np.all(ids[y - 8 : y + 9, x - 8 : x + 9] == 0)
+        assert call(path + "/exports/raw") == artifacts["raw"]
+    elif size == (301, 187):
+        assert placement["fallback_reason"] and placement["geometry"]["mode"] == "2d"
+    elif size == (61, 49):
+        assert site is None and placement["message"]
+    assert js(path)["result"] == result
     colors = np.array(CLASS_COLORS, dtype=np.uint8)[ids]
     np.testing.assert_array_equal(raster(artifacts["color"]), colors)
     overlay = np.asarray(rgb) * 0.55 + colors * 0.45

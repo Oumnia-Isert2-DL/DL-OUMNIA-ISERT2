@@ -1,13 +1,32 @@
-# 5G Planning Studio V1.2
+# 5G Planning Studio V3.0 — Final Release
 
-Studio runs the released V2.1 Potsdam model on aerial imagery and lets you inspect the three predicted land-cover classes around potential radio sites. The browser UI and model run on the same Windows computer. A warmed server needs only a browser for the classroom demonstration.
+Studio runs segmentation Model V2.1 locally. The eight services reuse a single native prediction. [Screenshots and checks](VERIFICATION.md)
+
+## Docker deployment
+
+Use Git LFS and Docker Compose v2 with Linux containers on x86-64. The build needs network access to obtain base images and packages. The running service needs no cloud API, GPU or dataset. Clone without downloading the historical dataset using the following shell commands.
+
+```sh
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2.git
+cd DL-OUMNIA-ISERT2
+git config --local lfs.fetchinclude models/releases/v2.1/best.pt
+git lfs pull
+docker compose up --build
+```
+
+For an existing checkout use `git lfs pull --include="models/releases/v2.1/best.pt" --exclude=""` to fetch just the release. The local fetch filter above persists in that clone. Remove it with `git config --local --unset lfs.fetchinclude` before fetching other LFS objects.
+
+Open [Studio](http://localhost:8769) after startup. Check [health](http://localhost:8769/api/health) for `available=true`, CPU and one model load. Use `docker compose ps` to inspect health and `docker compose down` to stop. Set `STUDIO_PORT` to change the loopback port. The service listens on 0.0.0.0:8769 inside its container. The Node stage builds the UI and the Python stage verifies the 74,313,813-byte checkpoint against the pinned SHA-256. Startup checks the model, selected epoch and manifest again. The container uses a non-root UID, read-only root filesystem, temporary memory-backed /tmp and in-memory scenes. Downloads go to the browser. Rebuilding never requires the training dataset.
+
+**Optional elevations.** Prepare the verified file using [the importer](#automatic-placement-and-verified-elevation). Set `STUDIO_ELEVATION_DIR` to the absolute directory containing only `potsdam-6_10-elevation.bin` before starting Compose. For example in PowerShell use `$env:STUDIO_ELEVATION_DIR = (Resolve-Path app/.cache).Path`. Compose mounts the directory read-only at `/studio/app/.cache`. Without this variable the bundled assets directory is mounted read-only and has no elevation file. The default is therefore 2D. Recreate the container after changing this setting. Elevation data stays outside the build context.
+
+For a disposable smoke test use `docker compose up --build -d --wait`, then `python app/tests/container_smoke.py` on the host from the repository root. This uploads the demo into an empty instance and checks CPU inference, exports, diagrams and placement. The [container workflow](../.github/workflows/studio.yml) repeats it on Ubuntu and records size, memory and health.
 
 ## First installation on Windows
 
 Open PowerShell in the project. Use Python 3.11, Git LFS and Node.js with npm (tested with Node 24.11.1). These commands reuse the project's Python environment.
 
 ```powershell
-Set-Location 'C:\Users\Nadelta\Documents\5G DL V1.2'
 # For a fresh checkout only, create the environment and install the project's CPU stack.
 if (!(Test-Path .venv\Scripts\python.exe)) {
     py -3.11 -m venv .venv
@@ -28,19 +47,20 @@ The server verifies its 74,313,813-byte size and SHA-256 against the release rec
 ## Launch and demonstrate
 
 ```powershell
-Set-Location 'C:\Users\Nadelta\Documents\5G DL V1.2'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Studio.ps1
 ```
 
-Open [5G Planning Studio](http://127.0.0.1:8766). The launcher builds the frontend on its first run or when it finds an earlier UI version, then serves its static files and the API together on loopback. Look for the CPU/model status indicator.
+Open [5G Planning Studio](http://127.0.0.1:8769). The launcher builds the frontend on its first run or when it finds an earlier UI version, then serves its static files and the API together on loopback. Look for the CPU/model status indicator.
 
 1. From **Home**, choose **Apply Segmentation**.
 2. Choose **Use demo image** or drop a PNG/JPEG. Check the filename, dimensions and preview, then choose **Run segmentation**.
 3. Use **Compare** to pan the original and prediction together. **Mask** shows class boundaries. **1:1** switches to native pixel size. Adjust class visibility or opacity for the overlay.
 4. Inspect the per-class pixel counts. Download individual exports or **Download all (.zip)**. Reset the workspace to discard the active image and prediction.
 5. Choose **Analyze Obstacle Density** to inspect or export zones from the same prediction.
-6. Choose **Analyze line of sight**, click a paved observation pixel and inspect individual target rays.
-7. Open **Dataset**, **Analytics** and **Architecture** to explore partition counts, training and Test evidence, and the original project diagrams.
+6. Open **Building Height Estimation**. Click a roof for the measured length, index and profile quality.
+7. Open **Line of Sight**. Place an observer on paving or a rooftop, then click a target to inspect the exact ray.
+8. Open **Antenna Placement** and select **Run placement**. The single pin identifies the recommended rooftop pixel. Toggle **Show probable LoS** or export the result.
+9. Open **Dataset**, **Analytics** and **Architecture** to explore partition counts, training and Test evidence, and the original project diagrams.
 
 Press **Ctrl+C** in the launch window to shut down. Closing a browser tab leaves the server running. The server holds one active scene in memory. Replacing it, resetting the workspace or stopping the process releases that scene. Multiple tabs share the same workspace. Downloads go to the location selected by your browser.
 
@@ -52,10 +72,12 @@ Buildings are blue (#2776D2), trees and low vegetation share green (#28A65A), an
 
 ## Local HTTP API
 
-The machine-readable [OpenAPI contract](http://127.0.0.1:8766/openapi.json) is served locally. All routes below are relative to `/api`. Supply an opaque scene ID returned by upload or demo selection. If another tab replaces the active scene, its previous ID expires.
+The machine-readable [OpenAPI contract](http://127.0.0.1:8769/openapi.json) is served locally. All routes below are relative to `/api`. Supply an opaque scene ID returned by upload or demo selection. If another tab replaces the active scene, its previous ID expires.
 
 | Method and route | Input or response |
 | --- | --- |
+| GET /scenes/{id}/heights/{kind} | view, inspect (pixel x and y), png, csv, json or zip. |
+| GET /scenes/{id}/placement/{kind} | view, png, csv, json or zip. Uses the active scene and fixed scoring. The recommendation is null when no suitable roof or outdoor target exists. |
 | GET /health | App/model versions, CPU device, model availability, initialization count and recovery message |
 | POST /scenes?filename=demo.png | Raw PNG/JPEG bytes as the request body. Returns HTTP 201 and an ID, sanitized display filename, dimensions and original byte count |
 | POST /demo | Select the bundled aerial image and return the same image contract |
@@ -82,9 +104,39 @@ Select a preset or custom grid size (8–1024 px). Blocks start at the top left 
 
 Density requests accept `size`, `low`, `mid`, `high`, `wb`, `wv` and `wp`. Require 0 ≤ wp ≤ wv ≤ wb ≤ 1. The default classification cutoffs are 25%, 50% and 75% of the weighted index. Each cutoff belongs to the higher category. Cell IDs are row-major. Coordinates start at zero and exclude the right and bottom edges. Schema version 2 exports coefficients, raw occupancy, weighted and class-specific statistics, bounds and provenance. The ZIP includes five native heatmaps, the overlay, CSV and JSON. Overlay controls are `mode`, `opacity`, `lines` and `line_opacity`.
 
-## Probable LoS — 2D Geometric Analysis
+## Automatic relative building heights
 
-Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a paved pixel, then click a target to inspect its exact ray and the classes encountered. Choose **Place observer** to move it. Changing radius or sampling step clears stale results. **Recalculate** reuses your observer. Replacing the image invalidates the previous scene ID.
+Studio automatically examines the active RGB image and mask. An adaptive Otsu luminance split on predicted paving requires contrast with the bright population. HSV saturation and value filters exclude strongly colored or bright pixels. Roof, vegetation and suppressed building-like vehicle pixels are excluded from dark ground. Opening removes small isolated pixels and closing bridges weak gaps only. Connected regions must have one roof owner, enough boundary contact and no clipping, fragmentation or competing roof contacts. Long thin strips and inconsistent profiles are rejected. Asphalt, vehicle paint and shadows can remain visually indistinguishable.
+
+Each candidate contributes one direction from its roof contact centroid toward its dark-region centroid. A common direction requires coherent votes with at least two agreeing associations and 65% within 20° of the mean. The angle is clockwise from image right. Up to 96 starts per roof are traced along this direction. At least five and 60% must reach a shadow run of at least three pixels followed by two light ground samples. At least 75% of complete runs must agree within one pixel or 20% of the median. Quality reports profile agreement. At least two roofs must survive.
+
+The inlier median is a **length in pixels**. The relative index is 100 × length / longest accepted length in the same image. Use only for approximately flat scenes under consistent illumination. A single roof, merged silhouettes, oblique views and missing endpoints can prevent a reliable estimate. A missing result has a gray roof, blank CSV measurement and JSON null. The overlay includes accepted shadows only. PNG combines the layers. ZIP also contains the shadow layer and both data exports. Neither the angle nor the index supplies metric geometry.
+
+## Automatic placement and verified elevation
+
+Both viewers automatically select verified reference geometry on an exact RGB match with a valid local elevation pair. Otherwise they label the analysis **2D fallback**. The relative shadow survey never enters the ray tracer.
+
+On another machine, obtain the official [ISPRS Potsdam archive](https://isprs.org/resources/datasets/benchmarks/UrbanSemLab/default.aspx) and extract the two files below from `1_DSM_normalisation.zip`. Follow the dataset terms. Run the one-time importer from the repository root, substituting your extracted folder. Only the importer requires laspy and lazrs. The application stays offline.
+
+```powershell
+.\.venv\Scripts\python -m pip install laspy lazrs
+$dir = 'C:\data\Potsdam\1_DSM_normalisation'
+.\.venv\Scripts\python -m app.prepare_elevation "$dir\dsm_potsdam_06_10.laz" "$dir\dsm_potsdam_06_10_normalized_ownapproach.jpg"
+```
+
+The importer checks both source hashes, every crop coordinate against the RGB world file and the final crop hash. The local, Git-ignored file `app/.cache/potsdam-6_10-elevation.bin` contains two 512 × 512 little-endian signed 16-bit arrays, DSM centimetres then nDSM decimetres. Reopen the demo after installing. Missing or corrupt data disables reference selection. Filenames, similar imagery and altered crops cannot activate it. Shadow estimation remains independent.
+
+## Height-aware geometry
+
+**Advanced Settings** is collapsed by default when metric data is available. The two viewers share the mount (10 m above the local roof or ground) and receiver (1.5 m above ground). Both APIs accept `mount` and `receiver` in metres. The default is `mode=auto`. API clients can request `mode=2d` for a footprint comparison.
+
+In reference mode ground is DSM minus nDSM. To reduce isolated terrain artifacts at receivers, values differing by more than 0.5 m from the local 21 × 21 median use that median. Obstacle comparisons retain the original DSM. The transmitter is the surface elevation at the rooftop plus mount, or local ground plus mount for a paved observer. The receiver is local ground at the target plus receiver height. Each filtered building or vegetation pixel uses its own DSM surface. Paving is excluded from obstacle intersections. The reference is an automatically generated surface estimate, subject to ground-filtering, JPEG and class-boundary errors.
+
+The horizontal projection of a touched pixel center onto the ray gives fractional progress t. **Zray = Ztx + t × (Zrx − Ztx)**. After the initial host segment, a building or vegetation surface blocks only when it reaches or exceeds the ray. Inspect a target for Tx, Rx, first intersection coordinates, obstacle class and elevation. Missing roof data triggers a labeled **2D fallback**. The fallback checks subsequent building footprints only. It cannot establish vegetation intersections.
+
+## Probable LoS
+
+Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a roof or paved pixel, then click a target to inspect its exact ray and the classes encountered. Choose **Place observer** to move it. **Recalculate** reuses your observer. Replacing the image invalidates the previous scene ID.
 
 | GET route relative to /api/scenes/{id} | Output |
 | --- | --- |
@@ -93,13 +145,41 @@ Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a pa
 | /los/map, /los/overlay | Native color map or overlay PNG |
 | /los/csv, /los/json, /los/zip | Class statistics and analysis parameters, or the complete four-file bundle |
 
-All LoS routes take zero-based integer observer coordinates `x`, `y`, a Euclidean `radius` (1–4096 px, default 128) and a sampling `step` (1–256 px, default 8). The ray endpoint also requires `tx`, `ty`. Overlay opacity ranges from zero to one. Invalid observations or excessive work return 422, a stale scene returns 404, and incomplete segmentation returns 409.
+All LoS routes use zero-based integer observer coordinates `x`, `y`. The app covers the image diagonal and automatically selects a sample step within the ray budget. API clients may override `radius` (1–12000 px) and `step` (1–512 px). The ray endpoint also requires `tx`, `ty`. Overlay opacity ranges from zero to one.
 
-Integer supercover traversal includes both endpoints and both neighboring pixels at exact diagonal corner crossings. A building anywhere blocks the ray. Otherwise vegetation marks it vegetation-affected. Paving alone is potentially clear. The paved origin has a clear zero-length path. Density weights have no role in tracing.
+The two features share the CPU tracer in `backend/visibility.py`, compiled by Numba. Supercover traversal includes both side contacts at corners. Grazing the corner of a paved pixel does not by itself end rooftop relaxation. The sampling step controls the ray statistics. The demo map independently evaluates native target pixels, so a single blocked sample cannot paint an entire block red. Larger frames use a bounded display grid with unsampled locations left transparent. Pixels outside the disk and unassessed rays have no visibility color.
 
-Step 1 evaluates every in-range pixel. A larger step samples centers of blocks in the image-clipped analysis bounding box. When a block center lies outside the disk, its nearest in-block point to the observer represents the in-range portion. The map applies the sample classification to that portion and enforces each pixel’s actual endpoint class. The exact selected-target ray can differ from the coarse estimate. Pixels outside the disk are unevaluated. Percentages use evaluated pixel counts. Native map PNG indices 0–3 denote clear, vegetation-affected, building-obstructed and unevaluated. A conservative four-million-visit limit rejects expensive maps and asks for an explicit change in step or radius.
+RGB supplies no obstacle height, antenna or terrain elevation, or frequency-dependent propagation inputs. This model cannot establish 3D LoS, Fresnel clearance, signal strength, coverage, RSRP, SINR or measured attenuation. The ITU references describe physical building blockage and vegetation effects. Grid-density coefficients are adjustable heuristics. Placement uses the fixed coefficients below. [ITU-R P.1410-6, §§2.1 and 4.1](https://www.itu.int/rec/R-REC-P.1410-6-202308-I/en) · [ITU-R P.833-10, Attenuation in vegetation](https://www.itu.int/rec/R-REC-P.833-10-202109-I/en)
 
-RGB supplies no obstacle height, antenna or terrain elevation, or frequency-dependent propagation inputs. This model cannot establish 3D LoS, Fresnel clearance, signal strength, coverage, RSRP, SINR or measured attenuation. The ITU references describe physical building blockage and vegetation effects. The coefficients in Studio are user-selected heuristics. [ITU-R P.1410-6, §§2.1 and 4.1](https://www.itu.int/rec/R-REC-P.1410-6-202308-I/en) · [ITU-R P.833-10, Attenuation in vegetation](https://www.itu.int/rec/R-REC-P.833-10-202109-I/en)
+## Antenna placement
+
+Studio assumes rooftop-only urban macrocell placement. ITU-R M.2101 describes macro urban antennas at or above the roofline. 3GPP TR 38.901 describes urban macro base stations above surrounding rooftops. The rooftop-only constraint, inset and scoring rule are project choices. [ITU-R M.2101-0, p. 8](https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.2101-0-201702-I%21%21PDF-E.pdf#page=8) · [3GPP TR 38.901 V15.0.0, §6.2](https://www.etsi.org/deliver/etsi_tr/138900_138999/138901/15.00.00_60/tr_138901v150000p.pdf#page=13)
+
+**Automatic analysis.** Placement reuses the completed segmentation. SciPy labels eight-connected building components and computes a Euclidean distance transform with the image boundary treated as exterior. The heuristics scale with image dimensions via **s = max(0.5, √(W × H) / 512)**. Lengths use pixels and areas use pixel counts. This adjusts thresholds relative to the frame. Cropping, image scale and viewpoint can change which structures qualify. There is no assumed ground sampling distance.
+
+**Rooftop eligibility.** A connected building must cover at least 1,200s² pixels and contain a point at least 11s pixels from the exterior. Its interior clearance is the larger of 9s and 38% of its peak interior distance. Each connected interior must retain at least 48s² pixels. A rejected structure can still obstruct a ray.
+
+**Transient objects.** The model has no vehicle class. On a separate analysis mask, the initial building-shape filter flags objects meeting all these conditions.
+
+- The component is fully inside the frame, covers 20s²–950s² pixels and has peak interior distance 2s–10s.
+- Its longest bounding-box side is at most 48s, its box fill is at least 32%, and its principal-axis ratio is 1.3–3.5.
+- In its bounding box expanded by ⌈6s⌉ pixels, excluding the component, at least 80% is paved and at most 5% is building.
+
+Both visibility features use the filtered copy. The native segmentation and independent density viewer remain intact.
+
+**Search and visibility.** Every eligible interior contributes a deepest point, even if several roofs share a coarse grid cell. The search also samples up to 49 coarse cells, refines around each interior’s leader, then refines the overall leader down to one pixel. Only the best evaluated site is returned. Ties favor more assessed rays, then smaller y and smaller x. Without an eligible roof or outdoor target, the app reports the reason.
+
+The fixed radius **R = √(W² + H²)** covers the full image. A single uniform grid supplies identical outdoor targets to all sites. Each occupied cell, including a partial edge cell, contributes the outdoor point nearest its center. Sampling uses at most 1,024 scoring targets and a 24-million-pixel visit budget estimate. Rooftop observers assess outdoor targets. Roads, paving, crosswalks and suspected vehicles cannot block a ray. The independent density page and original model output remain unchanged.
+
+**Permanent obstacles.** Both viewers suppress an entire isolated non-paved component if the shape filter flagged part of a vehicle. On the verified 5 cm reference they also check compact mixed building/vegetation components with paved surroundings, low median nDSM and limited interquartile height spread. Nearby low fragments up to 0.5 m away require at least 70% pavement in their context. These checks can miss vehicles or suppress small patches of real vegetation. They do not consult annotations.
+
+**Host roof.** Only the initial roof is relaxed. Narrow connections are separated using eroded roof interiors and nearest-interior assignment. Crossing a region boundary, exiting the roof, a supported 1 m height step or a 1 m valley and rebound ends relaxation. On the verified reference, a 5 × 5 median surface is used solely to detect splits more than 1 m inside the footprint. Elevated notches within 0.2 m of a roof can preserve continuity. Grazing just the outer 0.2 m of the same roof cannot establish re-entry. Deeper re-entry and other structures remain eligible blockers. These are geometric assumptions. Semantic segmentation provides no reliable building instance identities.
+
+**Score.** Clear fraction L = clear rays / (clear + obstructed rays). The common sample grid includes partial edge cells. Unassessed counts are recorded separately. A site without any assessed rays is ineligible. D = (building pixels + 0.4 × vegetation pixels) / total analysis pixels. The score is **100 × [0.75 L + 0.25 (1 − D)]**. This geometric heuristic cannot establish diffraction, Fresnel clearance, coverage, RSRP or SINR.
+
+**Maps and exports.** Both indexed maps have two visible values, green (0) for clear and red (2) for obstructed. Index 3 is transparent. A road target may be red if another object blocks the path. Color area and sampled percentages can differ. Placement PNG combines RGB, the overlay and a single pin. CSV and JSON record the site's ray counts, fractions and score. ZIP includes the native indexed map. [Numerical and browser checks](VERIFICATION.md)
+
+Both modes estimate geometric rooftop suitability. Physical separation, installation feasibility and RF coverage require independent verification.
 
 ## Analytics
 
@@ -123,7 +203,11 @@ app/
   backend/
     inference.py           release verification, active scene, prediction and exports
     density.py             native grid, categories, heatmaps and serialization
+    elevation.py           demo pixel matching and verified local DSM/nDSM cache
+    heights.py             relative shadow survey and separate metric geometry
+    visibility.py          shared binary CPU tracer and native map
     los.py                 native supercover geometry, statistics and exports
+    placement.py           automatic roof screening, geometric recommendation and exports
     schemas.py             typed health, image, status and result contracts
     science.py             archived evidence readers
     main.py                FastAPI routes, admission and static serving
@@ -134,7 +218,7 @@ app/
     src/
       main.tsx, data.ts, studio.css
       components/          shared UI, charts, map viewport and segmentation inspector
-      pages/               seven application pages
+      pages/               nine application pages
     tests/studio.spec.ts
   tests/                   release, inference, HTTP and export acceptance tests
   screenshots/             browser captures of all pages, dashboard views and original diagrams
@@ -146,8 +230,8 @@ The demo is a byte-identical copy of the tracked Potsdam training tile identifie
 
 ## Development and verification
 
-After editing frontend sources, run `npm.cmd --prefix app/frontend run build` and refresh. Alternatively, run `npm.cmd --prefix app/frontend run dev` alongside the backend and use the Vite address on port 5173. The dev server proxies API requests to port 8766. Restart the launcher after editing backend code.
+After editing frontend sources, run `npm.cmd --prefix app/frontend run build` and refresh. Alternatively, run `npm.cmd --prefix app/frontend run dev` alongside the backend and use the Vite address on port 5173. The dev server proxies API requests to port 8769. Restart the launcher after editing backend code.
 
-The remaining roadmap starts with antenna placement, shadow-based height estimation, architecture comparison and final integration.
+Alternative architecture comparison was not implemented. The dashboard compares published results for the same model family.
 
 For acceptance commands, screenshots, measured CPU timings and working-set observations, see the [verification record](VERIFICATION.md).

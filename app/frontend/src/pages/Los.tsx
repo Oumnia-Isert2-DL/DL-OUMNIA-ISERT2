@@ -1,3 +1,4 @@
+import { GeometryControls, useGeometry } from "../components/Geometry";
 import { useState } from "react";
 import { Crosshair, Download } from "lucide-react";
 import { Card, PageTitle } from "../components/UI";
@@ -10,6 +11,9 @@ type Analysis = {
   step: number;
   estimated: boolean;
   rays: number;
+  geometry: { mode: string };
+  obstructed_fraction: number | null;
+  clear_fraction: number | null;
   evaluated: number;
   unevaluated: number;
   seconds: number;
@@ -21,19 +25,31 @@ type Ray = {
   target: Point;
   encountered: number[];
   classification: string;
+  elevation?: {
+    tx_m: number | null;
+    rx_m: number;
+    first_hit: {
+      x: number;
+      y: number;
+      height_agl_m: number;
+      surface_m: number;
+      ray_m: number;
+    } | null;
+  };
 };
-const legend = [
-  "Potentially clear",
-  "Vegetation-affected",
-  "Building-obstructed",
-  "Not evaluated",
-];
-const colors = ["#2ba970", "#efae3f", "#d74c4e", "#626f81"];
+const legend = ["Clear", "Obstructed"];
+const colors = ["#2ba970", "#d74c4e"];
 export function Los({ state }: { state: Status | null }) {
+  const vertical = !!state?.image.reference_available;
+  const { query, valid } = useGeometry();
   return (
     <>
       <PageTitle
-        title="Probable LoS — 2D Geometric Analysis"
+        title={
+          vertical
+            ? "Probable LoS — Height-aware"
+            : "Probable LoS — 2D fallback"
+        }
         detail={
           state?.result
             ? state.image.filename +
@@ -46,7 +62,16 @@ export function Los({ state }: { state: Status | null }) {
         }
       />
       {state?.result && state.stage === "complete" ? (
-        <Workspace key={state.image.id} state={state} />
+        <>
+          <GeometryControls reference={vertical} />
+          {(!vertical || valid) && (
+            <Workspace
+              key={state.image.id + (vertical ? query : "")}
+              state={state}
+              geometry={vertical ? query : ""}
+            />
+          )}
+        </>
       ) : (
         <div className="density-empty">
           <Crosshair />
@@ -59,34 +84,22 @@ export function Los({ state }: { state: Status | null }) {
     </>
   );
 }
-function Workspace({ state }: { state: Status }) {
+function Workspace({ state, geometry }: { state: Status; geometry: string }) {
   const { image: im } = state,
     base = sceneURL(im.id);
   const [result, R] = useState<Analysis | null>(null),
     [ray, P] = useState<Ray | null>(null),
     [origin, O] = useState<Point | null>(null),
-    [radius, Q] = useState("128"),
-    [step, S] = useState("8"),
     [opacity, A] = useState(0.65),
     [layer, L] = useState("Semantic mask"),
     [tool, T] = useState("Place observer"),
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [resetKey, K] = useState(0);
-  const valid =
-    Number.isInteger(+radius) &&
-    +radius >= 1 &&
-    +radius <= 4096 &&
-    Number.isInteger(+step) &&
-    +step >= 1 &&
-    +step <= 256;
-  const query = (p: Point, r: number, s: number) =>
-    new URLSearchParams({
-      x: String(p[0]),
-      y: String(p[1]),
-      radius: String(r),
-      step: String(s),
-    }).toString();
+  const query = (p: Point) =>
+    new URLSearchParams({ x: String(p[0]), y: String(p[1]) }).toString() +
+    "&" +
+    (geometry || "mode=auto");
   async function fetchData<T>(kind: string, params: string): Promise<T> {
     const response = await fetch(base + "/los/" + kind + "?" + params);
     const body = await response.json();
@@ -99,14 +112,14 @@ function Workspace({ state }: { state: Status }) {
     return body;
   }
   async function run(p: Point) {
-    if (!valid || busy) return;
+    if (busy) return;
     B(true);
     E("");
     P(null);
     R(null);
     O(null);
     try {
-      const a = await fetchData<Analysis>("view", query(p, +radius, +step));
+      const a = await fetchData<Analysis>("view", query(p));
       R(a);
       O(p);
       L("LoS overlay");
@@ -132,11 +145,7 @@ function Workspace({ state }: { state: Status }) {
       P(
         await fetchData<Ray>(
           "ray",
-          query(result.observer, result.radius, result.step) +
-            "&tx=" +
-            p[0] +
-            "&ty=" +
-            p[1],
+          query(result.observer) + "&tx=" + p[0] + "&ty=" + p[1],
         ),
       );
     } catch (e) {
@@ -154,14 +163,12 @@ function Workspace({ state }: { state: Status }) {
   function reset() {
     invalidate();
     O(null);
-    Q("128");
-    S("8");
     A(0.65);
     L("Semantic mask");
     K(resetKey + 1);
   }
   const exportQuery = result
-    ? query(result.observer, result.radius, result.step) + "&opacity=" + opacity
+    ? query(result.observer) + "&opacity=" + opacity
     : "";
   return (
     <>
@@ -178,38 +185,8 @@ function Workspace({ state }: { state: Status }) {
             )}
           </select>
         </label>
-        <label>
-          Radius (px)
-          <input
-            type="number"
-            min="1"
-            max="4096"
-            value={radius}
-            disabled={busy}
-            onChange={(e) => {
-              Q(e.target.value);
-              invalidate();
-              L("Semantic mask");
-            }}
-          />
-        </label>
-        <label>
-          Sampling step (px)
-          <input
-            type="number"
-            min="1"
-            max="256"
-            value={step}
-            disabled={busy}
-            onChange={(e) => {
-              S(e.target.value);
-              invalidate();
-              L("Semantic mask");
-            }}
-          />
-        </label>
         <button
-          disabled={busy || !origin || !valid}
+          disabled={busy || !origin}
           onClick={() => origin && run(origin)}
         >
           Recalculate
@@ -218,11 +195,6 @@ function Workspace({ state }: { state: Status }) {
           Reset analysis
         </button>
       </div>
-      {!valid && (
-        <p role="alert">
-          Use integer radius 1–4096 px and sampling step 1–256 px.
-        </p>
-      )}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -235,7 +207,7 @@ function Workspace({ state }: { state: Status }) {
             busy
               ? "Tracing native pixels…"
               : tool === "Place observer"
-                ? "Click a gray paved pixel to place or move the observer."
+                ? "Click a roof or paved pixel to place the observer."
                 : "Click a target inside the circle to trace its exact path."
           }
           tools={
@@ -281,15 +253,6 @@ function Workspace({ state }: { state: Status }) {
             )}
             {origin && (
               <>
-                <circle
-                  cx={origin[0] + 0.5}
-                  cy={origin[1] + 0.5}
-                  r={Number(radius) || 1}
-                  stroke="white"
-                  strokeDasharray="5 4"
-                  fill="none"
-                  vectorEffect="non-scaling-stroke"
-                />
                 <circle
                   cx={origin[0] + 0.5}
                   cy={origin[1] + 0.5}
@@ -352,7 +315,7 @@ function Workspace({ state }: { state: Status }) {
           detail={
             origin
               ? "Observer (" + origin.join(", ") + ")"
-              : "Awaiting a paved observation point"
+              : "Awaiting an observation point"
           }
         >
           {result && (
@@ -364,6 +327,16 @@ function Workspace({ state }: { state: Status }) {
                 {result.step} px sampling · {result.radius} px radius ·{" "}
                 {(result.seconds * 1000).toFixed(1)} ms
               </p>
+              {result.geometry.mode === "2d" && (
+                <p role="status">2D fallback · Building footprints only</p>
+              )}
+              {result.rays > 0 && (
+                <p>
+                  Clear rays · {((result.clear_fraction ?? 0) * 100).toFixed(1)}
+                  % · Obstructed rays ·{" "}
+                  {((result.obstructed_fraction ?? 0) * 100).toFixed(1)}%
+                </p>
+              )}
               <table>
                 <thead>
                   <tr>
@@ -393,6 +366,25 @@ function Workspace({ state }: { state: Status }) {
           {ray && (
             <div className="ray-info">
               <h3>{ray.classification}</h3>
+              {ray.elevation && (
+                <p>
+                  Tx{" "}
+                  {ray.elevation.tx_m == null
+                    ? "unknown"
+                    : ray.elevation.tx_m.toFixed(2) + " m"}{" "}
+                  · Rx {ray.elevation.rx_m.toFixed(2)} m
+                </p>
+              )}
+              {ray.elevation?.first_hit && (
+                <p>
+                  First hit ({ray.elevation.first_hit.x},{" "}
+                  {ray.elevation.first_hit.y}) ·{" "}
+                  {ray.elevation.first_hit.height_agl_m.toFixed(2)} m above
+                  ground · Surface{" "}
+                  {ray.elevation.first_hit.surface_m.toFixed(2)} m · Ray{" "}
+                  {ray.elevation.first_hit.ray_m.toFixed(2)} m
+                </p>
+              )}
               <p>
                 Exact ray to ({ray.target.join(", ")}) · {ray.path.length}{" "}
                 touched pixels
@@ -424,16 +416,10 @@ function Workspace({ state }: { state: Status }) {
       <details className="card" open>
         <summary>Interpretation and references</summary>
         <p>
-          Rays include touched corners and target pixels. A building blocks the
-          path. Vegetation combines grass and trees. Sampled blocks estimate
-          visibility between rays. Percentages use evaluated pixels inside the
-          radius.
-        </p>
-        <p>
-          RGB supplies no obstacle height, antenna or terrain elevation, or
-          frequency-dependent propagation data. The map cannot establish 3D LoS,
-          Fresnel clearance, signal strength, coverage, RSRP, SINR or measured
-          attenuation.
+          Green means clear after ignoring the initial roof. Red indicates a
+          later obstruction. Vegetation requires a height intersection. The 2D
+          fallback checks buildings only. Unassessed pixels stay transparent.
+          Geometric estimates cannot verify RF coverage.
         </p>
         <div className="links">
           <a href="https://www.itu.int/rec/R-REC-P.1410-6-202308-I/en">

@@ -1,4 +1,4 @@
-"""Conservative 2D visibility on the released model's native semantic class IDs."""
+"""2D and flat-terrain height-aware visibility on the released model's native semantic class IDs."""
 
 import base64
 import csv
@@ -7,20 +7,15 @@ import json
 import time
 import zipfile
 
-import numpy as np
 from PIL import Image
 
-NAMES = (
-    "Potentially clear",
-    "Vegetation-affected",
-    "Building-obstructed",
-    "Not evaluated",
-)
-COLORS = [(43, 169, 112), (239, 174, 63), (215, 76, 78), (98, 111, 129)]
+from app.backend.visibility import BLOCKED, CLEAR, COLORS, UNASSESSED, Visibility
+
+NAMES = {CLEAR: "Clear", BLOCKED: "Obstructed", UNASSESSED: "Unassessed"}
 MAX_VISITS = 4_000_000
 
 
-def supercover(x, y, tx, ty):
+def supercover(x, y, tx, ty, *, rooftop=None):
     """Visit touched pixel squares including both side neighbors at exact corner ties."""
     dx, dy = abs(tx - x), abs(ty - y)
     sx, sy = (1 if tx > x else -1), (1 if ty > y else -1)
@@ -29,8 +24,14 @@ def supercover(x, y, tx, ty):
     while ix < dx or iy < dy:
         decision = (2 * ix + 1) * dy - (2 * iy + 1) * dx
         if decision == 0:
-            yield x + sx, y
-            yield x, y + sy
+            # While leaving a rooftop, visit simultaneous building contact
+            # before outdoor contact, independent of the direction of travel.
+            if rooftop is not None and rooftop[y + sy, x] == 0:
+                yield x, y + sy
+                yield x + sx, y
+            else:
+                yield x + sx, y
+                yield x, y + sy
             x += sx
             y += sy
             ix += 1
@@ -44,78 +45,63 @@ def supercover(x, y, tx, ty):
         yield x, y
 
 
-def observer(ids, x, y):
+def observer(ids, x, y, geometry=None):
     h, w = ids.shape
-    if not (0 <= x < w and 0 <= y < h and ids[y, x] == 2):
-        raise ValueError(
-            "Place the observation point on a paved pixel inside the image."
-        )
+    if not (0 <= x < w and 0 <= y < h and ids[y, x] in (0, 2)):
+        raise ValueError("Choose a building or paved observer inside the image.")
 
 
-def inspect_ray(ids, x, y, tx, ty, radius):
-    observer(ids, x, y)
+def inspect_ray(ids, x, y, tx, ty, radius, geometry=None):
+    observer(ids, x, y, geometry)
     h, w = ids.shape
     if not (0 <= tx < w and 0 <= ty < h and (tx - x) ** 2 + (ty - y) ** 2 <= radius**2):
         raise ValueError("Select a target inside the image and analysis radius.")
     path = list(supercover(x, y, tx, ty))
     encountered = sorted({int(ids[py, px]) for px, py in path})
-    status = 2 if 0 in encountered else 1 if 1 in encountered else 0
+    audit = {}
+    status = Visibility(ids, geometry).ray(x, y, tx, ty, audit)
     return dict(
         path=path,
         encountered=encountered,
         classification=NAMES[status],
         target=[tx, ty],
+        elevation=audit or None,
     )
 
 
-def analyze(ids, x, y, radius, step):
+def analyze(ids, x, y, radius, step, geometry=None):
     start = time.perf_counter()
-    observer(ids, x, y)
-    if not (1 <= radius <= 4096 and 1 <= step <= 256):
-        raise ValueError("Radius must be 1–4096 px and sampling step 1–256 px.")
+    observer(ids, x, y, geometry)
+    if not (1 <= radius <= 12000 and 1 <= step <= 512):
+        raise ValueError("Radius must be 1–12000 px and sampling step 1–512 px.")
     h, w = ids.shape
     x0, x1 = max(0, x - radius), min(w, x + radius + 1)
     y0, y1 = max(0, y - radius), min(h, y + radius + 1)
-    rows = (y1 - y0 + step - 1) // step
-    cols = (x1 - x0 + step - 1) // step
-    bound = rows * cols * (1 + 3 * min(radius, max(x1 - x0, y1 - y0)))
-    if bound > MAX_VISITS:
+    rows, cols = (y1 - y0 + step - 1) // step, (x1 - x0 + step - 1) // step
+    if rows * cols * (1 + 3 * min(radius, max(x1 - x0, y1 - y0))) > MAX_VISITS:
         raise ValueError(
             "Ray budget exceeded. Increase the sampling step or reduce the radius."
         )
-    samples = np.full((rows, cols), 3, np.uint8)
-    rays = 0
-    for row in range(rows):
-        top = y0 + row * step
-        bottom = min(top + step, y1) - 1
-        for col in range(cols):
-            left = x0 + col * step
-            right = min(left + step, x1) - 1
+    engine = Visibility(ids, geometry)
+    # Statistics use the chosen sampling grid. The overlay traces its own
+    # native targets instead of painting one sample across its whole cell.
+    out = engine.image(x, y, radius, outdoor=ids[y, x] == 0)
+    counts = [0, 0, 0, 0]
+    for top in range(y0, y1, step):
+        for left in range(x0, x1, step):
+            right, bottom = min(x1, left + step) - 1, min(y1, top + step) - 1
             tx, ty = (left + right) // 2, (top + bottom) // 2
             if (tx - x) ** 2 + (ty - y) ** 2 > radius**2:
                 tx, ty = min(max(x, left), right), min(max(y, top), bottom)
                 if (tx - x) ** 2 + (ty - y) ** 2 > radius**2:
                     continue
-            rays += 1
-            result = 0
-            for px, py in supercover(x, y, tx, ty):
-                label = ids[py, px]
-                if label == 0:
-                    result = 2
-                    break
-                if label == 1:
-                    result = 1
-            samples[row, col] = result
-    out = np.full((h, w), 3, np.uint8)
-    yy, xx = np.ogrid[y0:y1, x0:x1]
-    patch = samples[(yy - y0) // step, (xx - x0) // step]
-    # Preserve the actual endpoint class even in a sampled block.
-    np.maximum(patch, 2 - ids[y0:y1, x0:x1], out=patch)
-    patch[(xx - x) ** 2 + (yy - y) ** 2 > radius**2] = 3
-    out[y0:y1, x0:x1] = patch
-    out[y, x] = 0  # The zero-length ray stays on the paved observation pixel.
-    counts = np.bincount(out.ravel(), minlength=4)
-    evaluated = int(counts[:3].sum())
+            if ids[y, x] == 0 and ids[ty, tx] == 0:
+                continue
+            code = engine.ray(x, y, tx, ty)
+            counts[code] += 1
+            out[ty, tx] = code
+    rays = counts[CLEAR] + counts[BLOCKED]
+    evaluated = int((out != UNASSESSED).sum())
     stats = dict(
         observer=[x, y],
         radius=radius,
@@ -125,15 +111,18 @@ def analyze(ids, x, y, radius, step):
         height=h,
         rays=rays,
         evaluated=evaluated,
-        unevaluated=int(counts[3]),
+        unevaluated=int(ids.size - evaluated),
         seconds=time.perf_counter() - start,
+        geometry=geometry.settings if geometry else {"mode": "2d"},
+        clear_fraction=counts[CLEAR] / rays if rays else None,
+        obstructed_fraction=counts[BLOCKED] / rays if rays else None,
         classes=[
             dict(
-                name=name,
-                pixels=int(counts[i]),
-                percent=100 * int(counts[i]) / evaluated if i < 3 else None,
+                name=NAMES[i],
+                pixels=int((out == i).sum()),
+                percent=100 * int((out == i).sum()) / evaluated if evaluated else None,
             )
-            for i, name in enumerate(NAMES)
+            for i in (CLEAR, BLOCKED)
         ],
     )
     return out, stats
@@ -148,6 +137,7 @@ def png(image):
 def render(ids):
     img = Image.frombytes("P", (ids.shape[1], ids.shape[0]), ids.tobytes())
     img.putpalette([v for rgb in COLORS for v in rgb])
+    img.info["transparency"] = UNASSESSED
     return img
 
 
@@ -165,8 +155,13 @@ def deliver(ids, stats, original, kind, opacity):
             return png(image), "png", "image/png"
         if key == "overlay":
             with Image.open(io.BytesIO(original)) as rgb:
+                overlay = rgb.convert("RGB")
+                rgba = image.convert("RGBA")
+                overlay.paste(
+                    rgba, mask=rgba.getchannel("A").point(lambda a: round(a * opacity))
+                )
                 return (
-                    png(Image.blend(rgb.convert("RGB"), image.convert("RGB"), opacity)),
+                    png(overlay),
                     "png",
                     "image/png",
                 )

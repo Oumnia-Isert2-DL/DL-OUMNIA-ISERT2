@@ -1,16 +1,51 @@
-# Aerial Image Segmentation for 5G Planning
+# 5G Planning Studio V3.0 — Final Release
+
+**Aerial image segmentation for 5G network planning**
 
 This project classifies aerial RGB imagery into buildings, vegetation and paved surfaces. A radio planner can use these layers to describe the environment around candidate sites. RF coverage, RSRP, SINR, radio line of sight and optimal antenna placement require additional inputs and propagation modelling.
 
-**V2.1 is the selected release.** Its epoch-23 checkpoint achieved **79.4680% Validation mIoU** and **80.8332% Test mIoU**. The largest Test gain over V1 was on roads and paving, **+8.1782 percentage points**. [Release fingerprints and evidence](docs/release_audit.md)
+**Segmentation Model V2.1** powers Studio. Its epoch-23 checkpoint achieved **79.4680% Validation mIoU** and **80.8332% Test mIoU**. The largest Test gain over V1 was on roads and paving, **+8.1782 percentage points**. [Release fingerprints and evidence](docs/release_audit.md)
 
 ![Project workflow from development through training, evaluation and model release](docs/diagrams/workflow-preview.svg)
 
 [Editable segmentation workflow](docs/diagrams/workflow_pipeline_5g.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
 
-## 5G Planning Studio V1.2
+## Start Studio with Docker
 
-Run V2.1 on a local aerial image, inspect its land-cover mask and map weighted obstacles by grid cell and trace probable 2D line of sight from a paved pixel. The local app also includes the Analytics dashboard, original diagrams and a bundled Potsdam demo. [Windows setup and launcher](app/README.md) | [Verification and screenshots](app/VERIFICATION.md)
+From a checkout with Git LFS and Docker Compose v2, run these commands at the repository root. For an application-only checkout, first set `git config --local lfs.fetchinclude models/releases/v2.1/best.pt`. Otherwise an unrestricted pull can also fetch the historical dataset and model.
+
+```sh
+git lfs pull
+docker compose up --build
+```
+
+Open [Studio on localhost](http://localhost:8769) and choose **Apply Segmentation → Use demo image → Run segmentation**. A single CPU process serves the compiled UI and model. Uploaded images and predictions stay in memory. [Deployment, model verification and optional elevation volume](app/README.md#docker-deployment) · [Native Windows setup](app/README.md#first-installation-on-windows)
+
+![Studio home with eight services](app/screenshots/home.png)
+
+## What the application does
+
+| Workspace | Function |
+| --- | --- |
+| [Segmentation](app/screenshots/segmentation.png) | Upload RGB imagery, compare the original with the three-class prediction, inspect class totals and export native masks, overlays and statistics. |
+| [Obstacle Density](app/screenshots/density.png) | Inspect weighted grid cells, partial edges, distribution charts and downloadable spatial summaries. |
+| [Line of Sight](app/screenshots/reference-ray.png) | Select an observer, inspect individual rays and identify the first blocking surface when elevations are verified. |
+| [Antenna Placement](app/screenshots/placement.png) | Search eligible roof interiors and display one best evaluated site, a full-image visibility map and PNG, CSV, JSON and ZIP exports. |
+| [Building Height Estimation](app/screenshots/synthetic-heights.png) | Automatically associate shadows with roofs, inspect profiles and export relative indices. The linked example is a controlled synthetic scene. |
+| [Dataset](app/screenshots/dataset.png) | Review partitions, label mapping, examples and preparation. |
+| [Analytics](app/screenshots/analytics.png) | Inspect release metrics, loss, Validation mIoU, learning rates and Test confusion matrices in one dashboard. |
+| [Architecture](app/screenshots/architecture.png) | Explore the archived network, workflow and toolchain diagrams and download the original Draw.io sources. |
+
+![Single rooftop recommendation with verified Potsdam reference elevations](app/screenshots/placement.png)
+
+### Planning assumptions
+
+- **Density** uses D = (building pixels + 0.4 × vegetation pixels + 0 × paved pixels) / total pixels. The density explorer allows sensitivity analysis. Placement fixes these weights and computes D once per analysis on a separate mask. Vehicle suppression is heuristic because the model has no vehicle class.
+- **Binary visibility** uses one shared ray tracer. Green includes paths clear after ignoring the initial host roof. Red requires a subsequent obstacle. Unassessed pixels are transparent. Paving, roads, crosswalks and flagged vehicles cannot themselves obstruct rays. With the optional verified ISPRS DSM/nDSM pair, a building or vegetation surface must reach the interpolated ray elevation. The default mount is 10 m above the roof and the receiver is 1.5 m above ground. Without reliable metric data, the labeled 2D fallback uses building footprints only.
+- **Rooftop suitability** uses **S = 100 × [0.75L + 0.25(1 − D)]**. L is the fraction of assessed outdoor rays that clear the path. The full image diagonal covers the search. Every site uses the same sampled targets. Global D is constant across sites, so L determines their ranking. No eligible roof means no recommendation.
+- **Relative height** uses adaptive luminance and HSV filtering, connected shadows, roof contacts and directional profile agreement. The longest accepted shadow has index 100 within its image. Pixel lengths assume common illumination and approximately level terrain. They cannot supply metric elevations. [The real demo](app/screenshots/heights.png) has no reliable shadow associations, but can use the independent [reference data](app/README.md#automatic-placement-and-verified-elevation) for placement.
+
+Geometric visibility and suitability do not establish deployment feasibility, diffraction, RF coverage, RSRP or SINR. Class errors and reference-surface artifacts can alter individual rays. Alternative architecture comparison was not implemented. [Methods and limits](app/README.md) · [Verification and screenshots](app/VERIFICATION.md)
 
 ## Data and model
 
@@ -96,6 +131,8 @@ External predictions are qualitative. Ground sampling distance, regional buildin
 
 | Path | Contents |
 | --- | --- |
+| `app/` | React dashboard, FastAPI service, elevation importer, tests and screenshots |
+| `Dockerfile`, `compose.yaml`, `.dockerignore` | CPU deployment and restricted build context |
 | `segmentation/`, `data_pipeline/` | Model, evaluation, native-size inference, normalization, labels, crops and ownership |
 | `configs/` | Training recipes, label contract and locked scene manifest |
 | `scripts/` | Preparation, benchmarking, training, evaluation and release plotting |

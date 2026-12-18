@@ -21,6 +21,8 @@ class ImageInfo(BaseModel):
     width: int
     height: int
     bytes: int
+    potsdam_demo: bool = False
+    reference_available: bool = False
 
 
 class ClassStat(BaseModel):

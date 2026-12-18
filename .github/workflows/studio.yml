@@ -1,0 +1,44 @@
+name: Studio container
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'Dockerfile'
+      - 'compose.yaml'
+      - '.dockerignore'
+      - '.github/workflows/studio.yml'
+      - 'requirements-data.txt'
+      - 'requirements-audit.txt'
+      - 'models/releases/v2.1/**'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: false
+      - name: Materialize only the released V2.1 checkpoint
+        run: git lfs pull --include="models/releases/v2.1/best.pt" --exclude=""
+      - name: Build and start the CPU service
+        run: docker compose up --build --detach --wait --wait-timeout 150
+      - name: Verify upload, model fingerprint, inference and planning
+        run: python3 app/tests/container_smoke.py
+      - name: Report size and resource use
+        run: |
+          docker image inspect planning-studio:3.0.0 --format 'Image bytes {{.Size}}'
+          docker compose ps
+          docker stats --no-stream --format 'Memory {{.MemUsage}} CPU {{.CPUPerc}}' "$(docker compose ps -q studio)"
+          docker compose exec -T studio cat /sys/fs/cgroup/memory.peak
+      - name: Collect startup diagnostics
+        if: failure()
+        run: docker compose logs --tail 60
+      - name: Remove disposable container
+        if: always()
+        run: docker compose down

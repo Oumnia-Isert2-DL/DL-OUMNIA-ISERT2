@@ -18,6 +18,7 @@ import torch
 from fastapi import HTTPException
 from PIL import Image, UnidentifiedImageError
 
+from app.backend import elevation
 from app.backend.schemas import ClassStat, Health, ImageInfo, Result, Status
 from data_pipeline.labels import CLASS_COLORS, CLASS_NAMES
 from data_pipeline.visualize import colorize_mask
@@ -68,6 +69,7 @@ class Studio:
         self.busy = threading.Lock()
         self.status: Status | None = None
         self.original = (None, b"")
+        self.reference = None
         self.ids = None
         self.model = None
         self.model_loads = 0
@@ -109,7 +111,7 @@ class Studio:
             available=self.model is not None,
             device="cpu",
             model="V2.1",
-            app_version="V1.2",
+            app_version="V3.0",
             model_loads=self.model_loads,
             error=self.error,
         )
@@ -122,14 +124,19 @@ class Studio:
 
     def install(self, raw, filename):
         im = decode(raw)
+        is_demo = elevation.matches(im)
+        reference = elevation.load(is_demo)
         info = ImageInfo(
             id=uuid.uuid4().hex,
             filename=filename,
             width=im.width,
             height=im.height,
             bytes=len(raw),
+            potsdam_demo=is_demo,
+            reference_available=reference is not None,
         )
         original = png(im)
+        self.reference = reference
         self.original, self.ids = (info.id, original), None
         self.status = Status(
             image=info,

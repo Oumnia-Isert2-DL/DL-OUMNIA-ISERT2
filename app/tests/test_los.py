@@ -60,7 +60,7 @@ def test_wall_vegetation_corner_and_endpoints():
     ids[:, 3] = 1
     ids[:, 5] = 0
     m, s = los.analyze(ids, 1, 2, 12, 1)
-    assert m[2].tolist() == [0, 0, 0, 1, 1, 2, 2, 2, 2]
+    assert m[2].tolist() == [0, 0, 0, 0, 0, 2, 2, 2, 2]
     assert sum(x["percent"] for x in s["classes"][:3]) == pytest.approx(100)
     ray = los.inspect_ray(ids, 1, 2, 8, 2, 12)
     assert ray["encountered"] == [0, 1, 2] and ray["classification"] == los.NAMES[2]
@@ -69,7 +69,7 @@ def test_wall_vegetation_corner_and_endpoints():
     ids[0, 1] = 0
     assert los.inspect_ray(ids, 0, 0, 4, 4, 6)["classification"] == los.NAMES[2]
     assert set(los.supercover(0, 0, 4, 4)) == set(los.supercover(4, 4, 0, 0))
-    for point in [(1, 0), (-1, 2), (6, 2)]:
+    for point in [(-1, 2), (6, 2)]:
         with pytest.raises(ValueError):
             los.analyze(ids, *point, 3, 1)
     ids[0, 1] = 1
@@ -96,4 +96,4 @@ def test_coarse_native_exports():
             89,
         )
         assert json.loads(z.read("statistics.json"))["observer"] == [5, 5]
-        assert len(z.read("statistics.csv").splitlines()) == 5
+        assert len(z.read("statistics.csv").splitlines()) == 3

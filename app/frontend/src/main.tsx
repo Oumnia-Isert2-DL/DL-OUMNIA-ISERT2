@@ -8,7 +8,9 @@ import {
   Cpu,
   Database,
   Grid2x2,
+  Building2,
   ScanEye,
+  RadioTower,
   Layers3,
   LayoutDashboard,
   PanelLeftClose,
@@ -24,7 +26,10 @@ import {
   type Science,
   type Status,
 } from "./data";
+import { GeometryProvider } from "./components/Geometry";
+import { Heights } from "./pages/Heights";
 import { Home } from "./pages/Home";
+import { Placement } from "./pages/Placement";
 import { Los } from "./pages/Los";
 import { Workspace } from "./pages/Workspace";
 import { Dataset } from "./pages/Dataset";
@@ -43,7 +48,9 @@ const icons = [
   LayoutDashboard,
   ScanLine,
   Grid2x2,
+  Building2,
   ScanEye,
+  RadioTower,
   Database,
   ChartNoAxesCombined,
   Blocks,
@@ -149,7 +156,7 @@ function App() {
             <b>{page}</b>
           </div>
           <div className="header-meta">
-            <span>App {health?.app_version ?? "V1.2"}</span>
+            <span>App {health?.app_version ?? "V3.0"}</span>
             <i />
             <span className="model-tag">
               <Activity size={13} /> Model {health?.model ?? "V2.1"}
@@ -178,7 +185,15 @@ function App() {
               </div>
               {page === "Dataset" && <Dataset data={data} />}{" "}
               {page === "Obstacle Density" && <Density state={scene} />}
-              {page === "Line of Sight" && <Los state={scene} />}
+              <GeometryProvider key={scene?.image.id ?? "empty"}>
+                {page === "Building Height Estimation" && (
+                  <Heights state={scene} />
+                )}
+                <div hidden={page !== "Antenna Placement"}>
+                  <Placement state={scene} />
+                </div>
+                {page === "Line of Sight" && <Los state={scene} />}
+              </GeometryProvider>
               {page === "Analytics" && <Analytics data={data} />}{" "}
               {page === "Architecture" && <Architecture />}
             </>

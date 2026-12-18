@@ -2,18 +2,30 @@
 
 import asyncio
 import io
+import math
 import re
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
+import numpy as np
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from fastapi.responses import FileResponse
+from PIL import Image
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
-from app.backend import density, los
+from app.backend import density, heights, los, placement
 from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio
 from app.backend.schemas import Export, Health, ImageInfo, Status
 from app.backend.science import Science, science
@@ -29,7 +41,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="1.2",
+    version="3.0",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -181,29 +193,127 @@ def density_export(
         studio.busy.release()
 
 
+@lru_cache(maxsize=1)
+def survey_for(scene):
+    with Image.open(io.BytesIO(studio.original[1])) as rgb:
+        return heights.analyze(np.asarray(rgb), studio.ids)
+
+
+def geometry_inputs(
+    mode: Literal["2d", "height", "auto"] = "auto",
+    mount: float = Query(10, gt=0, le=1000),
+    receiver: float = Query(1.5, gt=0, le=1000),
+):
+    return mode, mount, receiver
+
+
+def geometry_for(params):
+    mode, mount, receiver = params
+    if mode == "2d" or studio.reference is None:
+        return None
+    mask = placement.prepare_roofs(studio.ids)[0]
+    return heights.Geometry(
+        mask, studio.reference, mount, receiver, original=studio.ids
+    )
+
+
+@app.get("/api/scenes/{scene}/heights/{kind}")
+def building_heights(
+    scene: str,
+    kind: Literal["view", "inspect", "png", "csv", "json", "zip"],
+    x: int | None = None,
+    y: int | None = None,
+):
+    studio.reserve()
+    try:
+        state = studio.get(scene)
+        if state.stage != "complete" or studio.ids is None:
+            raise HTTPException(409, "Complete segmentation before inspecting heights.")
+        survey = survey_for(scene)
+        if kind == "inspect":
+            if (
+                x is None
+                or y is None
+                or not (0 <= x < state.image.width and 0 <= y < state.image.height)
+            ):
+                raise HTTPException(422, "Select a pixel in the image.")
+            index = int(survey.labels[y, x])
+            return survey.rows[index - 1] if index else None
+        product = heights.deliver(
+            survey,
+            studio.original[1],
+            kind,
+            dict(
+                scene=scene,
+                filename=state.image.filename,
+                checkpoint_sha256=state.result.checkpoint_sha256,
+            ),
+        )
+        if kind == "view":
+            return product
+        content, mime = product
+        name = f"{Path(state.image.filename).stem}_heights.{kind}"
+        return Response(
+            content,
+            media_type=mime,
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name)
+            },
+        )
+    finally:
+        studio.busy.release()
+
+
 @app.get("/api/scenes/{scene}/los/{kind}")
 def line_of_sight(
     scene: str,
     kind: Literal["view", "ray", "map", "overlay", "json", "csv", "zip"],
     x: int,
     y: int,
-    radius: int = Query(128, ge=1, le=4096),
-    step: int = Query(8, ge=1, le=256),
+    radius: int | None = Query(None, ge=1, le=12000),
+    step: int | None = Query(None, ge=1, le=512),
     tx: int | None = None,
     ty: int | None = None,
+    params=Depends(geometry_inputs),
     opacity: float = Query(0.65, ge=0, le=1),
 ):
-    """Trace native semantic IDs from a paved observer. Coordinates use original pixels."""
+    """Trace the same native binary rays as placement from a roof or paved observer."""
     studio.reserve()
     try:
         state = studio.get(scene)
         if state.stage != "complete" or studio.ids is None:
             raise HTTPException(409, "Complete segmentation before tracing.")
+        geometry = geometry_for(params)
+        h, w = studio.ids.shape
+        if radius is None:
+            radius = math.ceil(math.hypot(w, h))
+        if step is None:
+            step = 8
+            while (
+                math.ceil(w / step) * math.ceil(h / step) * (1 + 3 * max(w, h))
+                > los.MAX_VISITS
+            ):
+                step *= 2
+        if (
+            geometry is not None
+            and 0 <= y < studio.ids.shape[0]
+            and 0 <= x < studio.ids.shape[1]
+            and geometry.mask[y, x] == 0
+            and np.isnan(geometry.surface[y, x])
+        ):
+            geometry = None
+        mask = (
+            geometry.mask
+            if geometry
+            else placement.obstruction_mask(
+                studio.ids, placement.prepare_roofs(studio.ids)[0]
+            )
+        )
         if kind == "ray":
             if tx is None or ty is None:
                 raise HTTPException(422, "Supply both target coordinates.")
-            return los.inspect_ray(studio.ids, x, y, tx, ty, radius)
-        ids, stats = los.analyze(studio.ids, x, y, radius, step)
+            return los.inspect_ray(mask, x, y, tx, ty, radius, geometry)
+        ids, stats = los.analyze(mask, x, y, radius, step, geometry)
         stats.update(
             scene=scene,
             filename=state.image.filename,
@@ -228,6 +338,72 @@ def line_of_sight(
         studio.busy.release()
 
 
+@lru_cache(maxsize=2)
+def placement_evaluation(scene, params):
+    # Cache both modes for comparison. The caller validates the scene
+    # under the operation lock, including on a cache hit.
+    if params is None:
+        return placement.evaluate(studio.ids)
+    geometry = geometry_for(params)
+    result = placement.evaluate(studio.ids, geometry) if geometry else None
+    if result is None or result["all_uncertain"]:
+        fallback = placement_evaluation(scene, None).copy()
+        fallback["fallback_reason"] = (
+            "All sampled rays have unknown elevations."
+            if result
+            else "Verified metric elevations unavailable."
+        )
+        return fallback
+    if result["recommendation"]:
+        result["comparison_2d"] = placement_evaluation(scene, None)["recommendation"]
+    return result
+
+
+@app.get("/api/scenes/{scene}/placement/{kind}")
+def antenna_placement(
+    scene: str,
+    kind: Literal["view", "png", "json", "csv", "zip"],
+    params=Depends(geometry_inputs),
+):
+    studio.reserve()
+    try:
+        state = studio.get(scene)
+        if state.stage != "complete" or studio.ids is None:
+            raise HTTPException(409, "Complete segmentation before rooftop placement.")
+        mode = params[0] or "auto"
+        key = None if mode == "2d" else (mode, *params[1:])
+        result = placement_evaluation(scene, key).copy()
+        result["requested_mode"] = mode
+        result.update(
+            scene=scene,
+            filename=state.image.filename,
+            model=state.result.model,
+            checkpoint_sha256=state.result.checkpoint_sha256,
+        )
+        if kind == "view":
+            return result
+        content, mime = placement.export(result, studio.original[1], kind)
+        name = f"{Path(state.image.filename).stem}_antenna_placement.{kind}"
+        return Response(
+            content,
+            media_type=mime,
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name)
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    finally:
+        studio.busy.release()
+
+
+def install_scene(raw, name):
+    image = studio.install(raw, name)
+    placement_evaluation.cache_clear()
+    survey_for.cache_clear()
+    return image
+
+
 @app.post("/api/scenes", status_code=201)
 async def upload(
     request: Request, filename: str = Query(min_length=1, max_length=200)
@@ -243,7 +419,7 @@ async def upload(
         safe = re.sub(
             r"[^\w. ()-]", "_", filename.replace("\\", "/").split("/")[-1]
         ).strip(". ")
-        return await asyncio.to_thread(studio.install, raw.getvalue(), safe or "image")
+        return await asyncio.to_thread(install_scene, raw.getvalue(), safe or "image")
     finally:
         studio.busy.release()
 
@@ -252,7 +428,7 @@ async def upload(
 def demo() -> ImageInfo:
     studio.reserve()
     try:
-        return studio.install(
+        return install_scene(
             (ASSETS / "demo.png").read_bytes(), science().demo["image"].split("/")[-1]
         )
     finally:
@@ -285,6 +461,8 @@ def run(scene: str, tasks: BackgroundTasks) -> Status:
             None,
             None,
         )
+        placement_evaluation.cache_clear()
+        survey_for.cache_clear()
         tasks.add_task(studio.run, state)
         return state.model_copy()
     except Exception:
@@ -298,6 +476,9 @@ def reset(scene: str):
     try:
         studio.get(scene)
         studio.status, studio.original, studio.ids = None, (None, b""), None
+        studio.reference = None
+        placement_evaluation.cache_clear()
+        survey_for.cache_clear()
     finally:
         studio.busy.release()
     return Response(status_code=204)
