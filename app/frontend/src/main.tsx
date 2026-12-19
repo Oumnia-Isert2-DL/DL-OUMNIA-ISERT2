@@ -128,11 +128,11 @@ function App() {
           <div className="engine">
             <Cpu size={17} />
             <div>
-              <b>Inference engine</b>
+              <b>Model status</b>
               <small>
                 <i className={health?.available ? "dot" : "dot dim"} />
                 {health?.available
-                  ? "Online · CPU"
+                  ? "Ready"
                   : health
                     ? "Model unavailable"
                     : "Connecting"}
@@ -156,7 +156,7 @@ function App() {
             <b>{page}</b>
           </div>
           <div className="header-meta">
-            <span>App {health?.app_version ?? "V3.0"}</span>
+            <span>App {health?.app_version ?? "V3.0.1"}</span>
             <i />
             <span className="model-tag">
               <Activity size={13} /> Model {health?.model ?? "V2.1"}
@@ -170,7 +170,7 @@ function App() {
               <button onClick={() => retry(attempt + 1)}>Reconnect</button>
             </div>
           ) : !data || !health ? (
-            <p className="notice">Connecting to the local studio…</p>
+            <p className="notice">Connecting…</p>
           ) : (
             <>
               {health.error && <p className="error">{health.error}</p>}
@@ -199,9 +199,6 @@ function App() {
             </>
           )}
         </main>
-        <footer>
-          5G Planning Studio <span>Local research workspace</span>
-        </footer>
       </div>
     </div>
   );

@@ -98,14 +98,10 @@ export function Density({ state }: { state: Status | null }) {
   if (!state?.result || state.stage !== "complete")
     return (
       <>
-        <PageTitle
-          title="Obstacle density"
-          detail="Grid analysis of predicted two-dimensional occupancy"
-        />
+        <PageTitle title="Obstacle density" />
         <div className="density-empty">
           <Grid2x2 size={40} />
           <h2>Segment an image to inspect its zones</h2>
-          <p>The grid uses your active full-resolution prediction.</p>
           <button className="primary" onClick={() => go("Segmentation")}>
             Open segmentation <ArrowRight size={16} />
           </button>
@@ -230,14 +226,7 @@ function ActiveDensity({ state }: { state: Status }) {
     <>
       <PageTitle
         title="Obstacle density"
-        detail={
-          im.filename +
-          " · " +
-          im.width +
-          " × " +
-          im.height +
-          " px · V2.1 prediction"
-        }
+        detail={im.filename + " · " + im.width + " × " + im.height + " px"}
       />
       <div className="controls">
         <label>
@@ -360,18 +349,6 @@ function ActiveDensity({ state }: { state: Status }) {
                 s,
                 percentage(fraction(g, g.totals, i), 1),
               ]),
-              [
-                "Highest",
-                id(g.highest, g) +
-                  " · " +
-                  percentage(fraction(g, g.counts[g.highest], 0), 1),
-              ],
-              [
-                "Lowest",
-                id(g.lowest, g) +
-                  " · " +
-                  percentage(fraction(g, g.counts[g.lowest], 0), 1),
-              ],
             ].map(([k, v]) => (
               <div key={k}>
                 <small>{k}</small>
@@ -384,7 +361,7 @@ function ActiveDensity({ state }: { state: Status }) {
               title="Density map"
               detail={
                 hover < 0
-                  ? "Click a cell to inspect its composition."
+                  ? labels[mode] + " · " + g.rows + " × " + g.cols + " cells"
                   : id(hover, g) +
                     " · " +
                     labels[mode] +
@@ -567,10 +544,7 @@ function ActiveDensity({ state }: { state: Status }) {
             </Card>
           </div>
           <div className="columns">
-            <Card
-              title="Weighted index histogram"
-              detail="Cell counts in ten percentage bands"
-            >
+            <Card title="Weighted index histogram">
               <div className="histogram">
                 {g.histogram.map((n, i) => (
                   <div
@@ -591,12 +565,8 @@ function ActiveDensity({ state }: { state: Status }) {
                 ))}
               </div>
               <Distribution counts={g.totals} />
-              <small>Image composition · buildings / vegetation / paved</small>
             </Card>
-            <Card
-              title="Density categories"
-              detail="Cell counts and area-weighted pixel shares"
-            >
+            <Card title="Density categories">
               <table>
                 <thead>
                   <tr>
@@ -701,10 +671,7 @@ function ActiveDensity({ state }: { state: Status }) {
               </button>
             </div>
           </Card>
-          <Card
-            title="Export analysis"
-            detail="Native-resolution rasters and reproducible grid statistics"
-          >
+          <Card title="Export analysis">
             <div className="links exports">
               {[...modes, "overlay", "csv", "json", "zip"].map((k, i) => (
                 <a key={k} href={exports + k + settings} download>
@@ -718,12 +685,6 @@ function ActiveDensity({ state }: { state: Status }) {
               ))}
             </div>
           </Card>
-          <p className="muted">
-            The index uses heuristic coefficients. Vegetation merges grass and
-            trees. Raw occupancy counts buildings and vegetation equally.
-            Category thresholds are descriptive. Radio propagation and physical
-            area require independent measurements.
-          </p>
         </>
       )}
     </>

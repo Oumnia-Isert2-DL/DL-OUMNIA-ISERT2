@@ -626,20 +626,74 @@
   margin-top: 0.75rem;
 }
 
-.rooftop .ray-breakdown p {
+.ray-breakdown p {
   margin: 0.35rem 0;
   font-variant-numeric: tabular-nums;
 }
-.rooftop .ray-breakdown span {
+.ray-breakdown span {
   float: right;
 }
-.rooftop .ray-breakdown p:first-child {
+.ray-breakdown p:first-child {
   color: #57d99b;
 }
-.rooftop .ray-breakdown p:nth-child(2) {
+.ray-breakdown p:nth-child(2) {
   color: #ff8989;
 }
 
-.advanced {margin: 0 0 18px;}
-.advanced summary {cursor:pointer;color:#91bcff;font-size:14px;width:fit-content;}
-.advanced[open] summary {margin-bottom:12px;}
+.advanced {
+  margin: 0 0 18px;
+}
+.advanced summary {
+  cursor: pointer;
+  color: #91bcff;
+  font-size: 14px;
+  width: fit-content;
+}
+.advanced[open] summary {
+  margin-bottom: 12px;
+}
+
+.geo-layout.single-map {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shadow-empty {
+  margin: 0 0 1rem;
+  color: #b7c8dc;
+  font-size: 0.9rem;
+}
+.building-info label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.building-info .kpi-strip {
+  grid-template-columns: 1fr;
+  margin: 1rem 0;
+}
+.geometry-summary {
+  display: flex;
+  gap: 0.5rem 1.25rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.geometry-summary .advanced,
+.geometry-summary .height-note,
+.single-map .card-head .links {
+  margin: 0;
+}
+.geometry-summary:has(details[open]) {
+  display: block;
+}
+.geometry-summary .advanced[open] {
+  margin-top: 0.6rem;
+}
+.ray-breakdown {
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
+.ray-breakdown small,
+.ray-info p {
+  color: #b6c8dc;
+}

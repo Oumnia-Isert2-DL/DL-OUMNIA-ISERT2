@@ -97,3 +97,70 @@ def test_coarse_native_exports():
         )
         assert json.loads(z.read("statistics.json"))["observer"] == [5, 5]
         assert len(z.read("statistics.csv").splitlines()) == 3
+
+
+@pytest.mark.parametrize("shape", [(512, 512), (711, 1035), (840, 1500), (1499, 701)])
+def test_native_display_reconstruction_and_ray_counts(shape):
+    from app.backend.visibility import UNASSESSED, Visibility
+
+    h, w = shape
+    ids = np.full(shape, 2, np.uint8)
+    ids[:, w // 2 : w // 2 + 12] = 0
+    before = ids.copy()
+    radius = int(np.ceil(np.hypot(h, w)))
+    engine = Visibility(ids)
+    stride = engine.display_stride(radius)
+    assert (stride == 1) == (shape == (512, 512))
+    x, y = w // 4, h // 2
+    image, stats = los.analyze(ids, x, y, radius, 64)
+    assert set(np.unique(image)) == {0, 2}
+    # Whole strips on both sides of the wall must remain continuous.
+    assert (image[:, : w // 2 - stride] == 0).all() and (
+        image[:, w // 2 + stride :] == 2
+    ).all()
+    points = [
+        ((i + min(w, i + 64) - 1) // 2, (j + min(h, j + 64) - 1) // 2)
+        for i in range(0, w, 64)
+        for j in range(0, h, 64)
+    ]
+    assert stats["rays"] == len(points)
+    assert stats["clear_fraction"] == pytest.approx(
+        sum(tx < w // 2 for tx, _ in points) / len(points)
+    )
+    assert stats["evaluated"] == len(range(0, w, stride)) * len(
+        range(0, h, stride)
+    ) + sum(bool(tx % stride or ty % stride) for tx, ty in points)
+    assert sum(c["pixels"] for c in stats["classes"]) == stats["evaluated"]
+    assert stats["unevaluated"] == ids.size - stats["evaluated"]
+    assert (
+        los.inspect_ray(ids, x, y, w // 2, y, radius)["classification"] == "Obstructed"
+    )
+    assert (
+        los.inspect_ray(ids, x, y, w // 2 - 1, y, radius)["classification"] == "Clear"
+    )
+    assert not (image == UNASSESSED).any()
+    np.testing.assert_array_equal(before, ids)
+
+
+def test_nearest_neighbors_preserve_unknowns_roofs_and_radius(monkeypatch):
+    import base64
+
+    from app.backend import placement, visibility
+
+    mask = np.full((23, 31), 2, np.uint8)
+    mask[10:14, 10:14] = 0
+    engine = visibility.Visibility(mask)
+    monkeypatch.setattr(engine, "display_stride", lambda radius: 3)
+    raw = engine.image(12, 12, 10, True)
+    raw[6 + 2, 6 + 2] = visibility.UNASSESSED
+    before = raw.copy()
+    view = engine.display(raw, 12, 12, 10, True)
+    assert np.all(view[7:10, 7:10] == visibility.UNASSESSED)
+    assert np.all(view[mask == 0] == visibility.UNASSESSED)
+    yy, xx = np.indices(mask.shape)
+    assert (view[(xx - 12) ** 2 + (yy - 12) ** 2 > 100] == visibility.UNASSESSED).all()
+    np.testing.assert_array_equal(raw, before)
+    png = placement.visibility_map(engine, {"x": 12, "y": 12})
+    result = np.asarray(Image.open(io.BytesIO(base64.b64decode(png.split(",")[1]))))
+    assert np.all(result[mask == 0] == visibility.UNASSESSED)
+    assert np.all(result[:8, :] == 0)

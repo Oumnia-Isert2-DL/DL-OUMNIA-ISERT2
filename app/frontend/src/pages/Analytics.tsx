@@ -74,10 +74,7 @@ export function Analytics({ data: d }: { data: Science }) {
   );
   return (
     <>
-      <PageTitle
-        title="Analytics"
-        detail="V2.1 training and held-out Potsdam evaluation"
-      />
+      <PageTitle title="Analytics" detail="Potsdam · Model V2.1" />
       <div className="kpi-strip">
         {[
           ["Test mIoU", pct(b.miou, 4)],
@@ -127,7 +124,6 @@ export function Analytics({ data: d }: { data: Science }) {
       <div className="plot-grid">
         <Plot
           title="Training and Validation loss"
-          note="Equal-weight cross-entropy and soft Dice"
           rows={history}
           x="epoch"
           series={series(
@@ -150,7 +146,7 @@ export function Analytics({ data: d }: { data: Science }) {
       </div>
       <Plot
         title="Layer-wise learning rates"
-        note="Warmup 1–3 · cosine decay 4–40 · scheduled after epoch 34"
+        note="Scheduled after epoch 34"
         rows={d.learning_rates.filter(
           (r) => Number(r.epoch) >= from && Number(r.epoch) <= to,
         )}
@@ -189,7 +185,7 @@ export function Analytics({ data: d }: { data: Science }) {
         <Plot
           kind="bar"
           title="Test performance and class IoU"
-          note={scene + " · V2 has no independent Test evaluation"}
+          note={scene}
           rows={comparison}
           x="metric"
           series={series(["V1", "V2.1"], ["V1", "V2.1"])}
@@ -197,7 +193,7 @@ export function Analytics({ data: d }: { data: Science }) {
         />
         <Card
           title="Test confusion matrix"
-          detail="Rows are true classes. Percentages use the true-class row total."
+          detail="Rows represent true classes"
           tools={
             <button
               onClick={() =>

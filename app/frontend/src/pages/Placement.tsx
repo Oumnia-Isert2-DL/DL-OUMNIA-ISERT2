@@ -84,7 +84,7 @@ export function Placement({ state }: { state: Status | null }) {
               " × " +
               state.image.height +
               " px"
-            : "Estimated 2D rooftop suitability"
+            : undefined
         }
       />
       {state?.stage === "complete" && state.result ? (
@@ -204,15 +204,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
       </Card>
       <Card
         title="Rooftop recommendation"
-        detail={
-          result?.fallback_reason
-            ? "2D fallback"
-            : !result
-              ? "Full-image analysis"
-              : !heightAware
-                ? "Estimated 2D geometry"
-                : "Height-aware · ISPRS DSM + nDSM"
-        }
+        detail="Geometric suitability only · RF coverage unverified"
       >
         <button className="primary" disabled={busy} onClick={run}>
           <RadioTower size={16} />
@@ -222,9 +214,6 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           <p role="alert" className="error">
             {error}
           </p>
-        )}
-        {result?.fallback_reason && (
-          <p role="status">2D fallback · {result.fallback_reason}</p>
         )}
         {result?.message && <p role="status">{result.message}</p>}
         {site && (
@@ -270,7 +259,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
                     <thead>
                       <tr>
                         <th>Mode</th>
-                        <th>Visibility used</th>
+                        <th>Clear rays</th>
                         <th>Score</th>
                       </tr>
                     </thead>
@@ -300,11 +289,6 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
             </div>
           </>
         )}
-        <p>
-          {heightAware
-            ? "The initial host roof is ignored. Red requires a later intersection. This heuristic does not simulate diffraction or verify RF coverage."
-            : "2D fallback uses building footprints only. Vegetation has no verified height. This is not RF coverage."}
-        </p>
       </Card>
     </div>
   );

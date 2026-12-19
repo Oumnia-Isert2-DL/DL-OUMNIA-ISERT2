@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0 — Final Release
+# 5G Planning Studio V3.0.1 — Final Release
 
 **Aerial image segmentation for 5G network planning**
 

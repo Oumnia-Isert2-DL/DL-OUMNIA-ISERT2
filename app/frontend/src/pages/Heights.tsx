@@ -6,29 +6,21 @@ import { MapView } from "../components/MapView";
 
 type Building = {
   id: number;
-  relative_index: number | null;
-  length_px: number | null;
-  quality: string;
-  profiles: number;
+  relative_index: number;
+  length_px: number;
   bounds: number[];
 };
 type Survey = {
   estimated: number;
-  unresolved: number;
-  direction_deg: number | null;
-  maximum_px: number | null;
   buildings: Building[];
   roofs: string;
   shadows: string;
 };
-const indexLabel = (v: number | null) =>
-  v == null ? "Not evaluable" : v.toFixed(1) + " / 100";
 const legend = [
   ["< 25", "#2fc0c1"],
   ["25–<50", "#3f86ee"],
   ["50–<75", "#a178f2"],
   ["75–100", "#f4a346"],
-  ["Not evaluable", "#94a3b8"],
   ["Detected shadow", "#fdcf4d"],
 ];
 
@@ -37,7 +29,7 @@ export function Heights({ state }: { state: Status | null }) {
     <>
       <PageTitle
         title="Building height estimation"
-        detail={state?.image.filename ?? "Shadow geometry"}
+        detail={state?.image.filename}
       />
       {state?.stage === "complete" && state.result ? (
         <Workspace key={state.image.id} state={state} />
@@ -60,8 +52,7 @@ function Workspace({ state }: { state: Status }) {
   const [data, setData] = useState<Survey | null>(null),
     [building, inspect] = useState<Building | null>(null);
   const [pending, setPending] = useState(true),
-    [error, setError] = useState(""),
-    [selection, setSelection] = useState("");
+    [error, setError] = useState("");
   const [layer, setLayer] = useState("Combined");
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -69,12 +60,14 @@ function Workspace({ state }: { state: Status }) {
     setPending(true);
     setError("");
     inspect(null);
-    setSelection("");
     setData(null);
     const id = window.setTimeout(() => {
       api<Survey>(path + "view")
         .then((r) => {
-          if (live) setData(r);
+          if (live) {
+            setData(r);
+            inspect(r.buildings[0] ?? null);
+          }
         })
         .catch((e) => {
           if (live) setError(e.message);
@@ -97,8 +90,7 @@ function Workspace({ state }: { state: Status }) {
       const row = await api<Building | null>(
         path + "inspect?x=" + Math.floor(x) + "&y=" + Math.floor(y),
       );
-      inspect(row);
-      setSelection(row ? "" : "Select a colored roof.");
+      if (row) inspect(row);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -106,88 +98,78 @@ function Workspace({ state }: { state: Status }) {
     }
   }
   const selected = building?.bounds;
+  const available = !!data?.buildings.length;
+  const exports = data && (
+    <div className="links">
+      {["png", "csv", "json", "zip"].map((k) => (
+        <a key={k} href={base + "/heights/" + k} download>
+          <Download size={14} />
+          {k.toUpperCase()}
+        </a>
+      ))}
+    </div>
+  );
   return (
     <>
-      <p className="height-note">
-        Relative height index · Longest reliable shadow = 100. Compare roofs
-        only within this image under common lighting and approximately flat
-        terrain.
-      </p>
-      {pending && !data && <p role="status">Detecting building shadows…</p>}
-      {data && !data.estimated && (
-        <p role="status">
-          Building height estimation unavailable — no reliable building shadows
-          detected.
+      {pending && !data && <p role="status">Detecting shadows…</p>}
+      {error && (
+        <p role="alert">
+          {error} <button onClick={() => retry(attempt + 1)}>Retry</button>
         </p>
       )}
-      {error && <button onClick={() => retry(attempt + 1)}>Retry</button>}
-      {error && <p role="alert">{error}</p>}
-      {data && (
-        <div className="kpi-strip">
-          {[
-            ["Evaluable buildings", data.estimated],
-            ["Non-evaluable buildings", data.unresolved],
-            [
-              "Direction from right ↻",
-              data.direction_deg == null
-                ? "—"
-                : data.direction_deg.toFixed(1) + "°",
-            ],
-            [
-              "Longest shadow",
-              data.maximum_px == null
-                ? "—"
-                : data.maximum_px.toFixed(1) + " px",
-            ],
-          ].map(([name, v]) => (
-            <div key={name}>
-              <small>{name}</small>
-              <strong>{v}</strong>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="geo-layout">
+      <div className={"geo-layout" + (available ? "" : " single-map")}>
         <Card
-          title="Relative height and shadow map"
+          title={available ? "Relative height and shadows" : "Original image"}
           tools={
-            <select
-              aria-label="Height map layer"
-              value={layer}
-              onChange={(e) => setLayer(e.target.value)}
-            >
-              {[
-                "Combined",
-                "Original RGB",
-                "Relative height index",
-                "Detected shadows",
-              ].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            available ? (
+              <select
+                aria-label="Height map layer"
+                value={layer}
+                onChange={(e) => setLayer(e.target.value)}
+              >
+                {[
+                  "Combined",
+                  "Original RGB",
+                  "Relative height index",
+                  "Detected shadows",
+                ].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            ) : (
+              exports
+            )
           }
         >
+          {data && !available && (
+            <p role="status" className="shadow-empty">
+              No reliable building shadows detected.
+            </p>
+          )}
           <MapView
             width={im.width}
             height={im.height}
             label="Building height map"
-            select={pick}
+            select={available ? pick : undefined}
           >
             <image
               href={base + "/original"}
               width={im.width}
               height={im.height}
             />
-            {data && (layer === "Combined" || layer === "Detected shadows") && (
-              <image
-                aria-label="Detected shadow layer"
-                href={data.shadows}
-                className="pixel"
-                width={im.width}
-                height={im.height}
-              />
-            )}
-            {data &&
+            {available &&
+              data &&
+              (layer === "Combined" || layer === "Detected shadows") && (
+                <image
+                  aria-label="Detected shadow layer"
+                  href={data.shadows}
+                  className="pixel"
+                  width={im.width}
+                  height={im.height}
+                />
+              )}
+            {available &&
+              data &&
               (layer === "Combined" || layer === "Relative height index") && (
                 <image
                   aria-label="Building height layer"
@@ -210,7 +192,7 @@ function Workspace({ state }: { state: Status }) {
               />
             )}
           </MapView>
-          {layer !== "Original RGB" && (
+          {available && layer !== "Original RGB" && (
             <div className="los-legend">
               {legend
                 .filter(
@@ -228,67 +210,41 @@ function Workspace({ state }: { state: Status }) {
             </div>
           )}
         </Card>
-        <Card
-          title="Building inspection"
-          detail={
-            pending ? "Analyzing…" : selection || "Select a roof on the map."
-          }
-        >
-          {data && data.buildings.length > 0 && (
+        {data && building && (
+          <Card title="Building inspection" cls="building-info">
             <label>
-              Building{" "}
+              Building ID
               <select
                 aria-label="Inspect building"
-                value={building?.id ?? ""}
-                onChange={(e) => {
-                  inspect(data.buildings[+e.target.value - 1] ?? null);
-                  setSelection("");
-                }}
+                value={building.id}
+                onChange={(e) =>
+                  inspect(
+                    data.buildings.find(
+                      (b) => b.id === Number(e.target.value),
+                    ) ?? building,
+                  )
+                }
               >
-                <option value="">Select…</option>
                 {data.buildings.map((b) => (
                   <option key={b.id} value={b.id}>
-                    #{b.id} · {indexLabel(b.relative_index)}
+                    #{b.id}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          {building && (
-            <>
-              <h3>Building #{building.id}</h3>
-              <p>
-                Relative height index · {indexLabel(building.relative_index)}
-              </p>
-              <p>
-                Shadow length ·{" "}
-                {building.length_px == null
-                  ? "Unknown"
-                  : building.length_px.toFixed(2) + " px"}
-              </p>
-              <p>
-                {building.quality} · {building.profiles} accepted profiles
-              </p>
-            </>
-          )}
-          {data && !data.buildings.length && (
-            <p>No filtered buildings in this scene.</p>
-          )}
-          <p>
-            Dark pavement can resemble shadow. Clipping, overlap and
-            inconsistent measurements leave roofs unresolved.
-          </p>
-          {data && (
-            <div className="links">
-              {["png", "csv", "json", "zip"].map((k) => (
-                <a key={k} href={base + "/heights/" + k} download>
-                  <Download size={14} />
-                  {k.toUpperCase()}
-                </a>
-              ))}
+            <div className="kpi-strip">
+              <div>
+                <small>Relative height index</small>
+                <strong>{building.relative_index.toFixed(1)} / 100</strong>
+              </div>
+              <div>
+                <small>Shadow length</small>
+                <strong>{building.length_px.toFixed(2)} px</strong>
+              </div>
             </div>
-          )}
-        </Card>
+            {exports}
+          </Card>
+        )}
       </div>
     </>
   );

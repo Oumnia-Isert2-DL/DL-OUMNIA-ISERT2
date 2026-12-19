@@ -41,7 +41,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="3.0",
+    version="3.0.1",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -238,7 +238,9 @@ def building_heights(
             ):
                 raise HTTPException(422, "Select a pixel in the image.")
             index = int(survey.labels[y, x])
-            return survey.rows[index - 1] if index else None
+            if index and survey.rows[index - 1]["relative_index"] is not None:
+                return survey.rows[index - 1]
+            return None
         product = heights.deliver(
             survey,
             studio.original[1],

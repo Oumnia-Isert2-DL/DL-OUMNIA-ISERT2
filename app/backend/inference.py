@@ -111,7 +111,7 @@ class Studio:
             available=self.model is not None,
             device="cpu",
             model="V2.1",
-            app_version="V3.0",
+            app_version="V3.0.1",
             model_loads=self.model_loads,
             error=self.error,
         )

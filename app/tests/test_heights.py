@@ -331,3 +331,21 @@ def test_suspected_vehicle_with_mixed_classes_and_spurious_surface():
     assert np.all(geo.mask[50:58, 67:79] == 2)
     assert Visibility(geo.mask, geo).ray(25, 56, 127, 56) == 0
     np.testing.assert_array_equal(ids, before)
+
+
+def test_relative_roofs_only_and_rejected_audit_rows():
+    import json
+
+    rgb, ids = synthetic()
+    ids[48:65, 145:168] = 0
+    survey = heights.analyze(rgb, ids)
+    view = heights.deliver(survey, None, "view", {})
+    audit = json.loads(heights.deliver(survey, None, "json", {})[0])
+    assert [r["id"] for r in view["buildings"]] == [1, 3]
+    assert (
+        len(audit["buildings"]) == 3 and audit["buildings"][1]["relative_index"] is None
+    )
+    roofs, shadows = map(np.asarray, heights.layers(survey))
+    assert np.array_equal(roofs[:, :, 3] > 0, np.isin(survey.labels, [1, 3]))
+    assert np.array_equal(shadows[:, :, 3] > 0, survey.shadow)
+    assert shadows[56, 155, 3] == 0

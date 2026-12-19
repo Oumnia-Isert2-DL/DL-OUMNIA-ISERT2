@@ -94,7 +94,18 @@ test("nine local pages and real upload through export", async ({
   await page.goto("/#building-height-estimation");
   await expect(page.getByLabel("Building height layer")).toBeVisible();
   await expect(page.getByRole("spinbutton")).toHaveCount(0);
-  await expect(page.getByText("30.0 px", { exact: true })).toBeVisible();
+  const picker = page.getByLabel("Inspect building");
+  await expect(picker.locator("option")).toHaveText(["#1", "#3"]);
+  await picker.selectOption("3");
+  await expect(page.getByText("15.00 px", { exact: true })).toBeVisible();
+  await expect(page.getByText("50.0 / 100", { exact: true })).toBeVisible();
+  const rejected = await request.get(
+    "/api/scenes/" + synthetic.image.id + "/heights/inspect?x=155&y=56",
+  );
+  expect(await rejected.json()).toBeNull();
+  await expect(
+    page.getByText(/Not evaluable|profiles|fragmented/i),
+  ).toHaveCount(0);
   const heightMap = page.getByRole("img", { name: "Building height map" });
   const pixel = await heightMap.evaluate((el) => {
     const pt = new DOMPoint(32.5, 36.5).matrixTransform(
@@ -103,10 +114,8 @@ test("nine local pages and real upload through export", async ({
     return [pt.x, pt.y];
   });
   await page.mouse.click(pixel[0], pixel[1]);
-  await expect(
-    page.getByText("Relative height index · 100.0 / 100"),
-  ).toBeVisible();
-  await expect(page.getByText("Shadow length · 30.00 px")).toBeVisible();
+  await expect(page.getByText("100.0 / 100")).toBeVisible();
+  await expect(page.getByText("30.00 px")).toBeVisible();
   await shot("synthetic-heights");
   const layer = page.getByLabel("Height map layer");
   await layer.selectOption("Original RGB");
@@ -119,7 +128,7 @@ test("nine local pages and real upload through export", async ({
   await expect(page.getByLabel("Building height layer")).toBeVisible();
   await nav("Antenna Placement");
   await expect(
-    page.getByText(/2D fallback · Verified metric elevations/),
+    page.getByText(/2D fallback · Building footprints/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Run placement" }).click();
   await expect(page.locator('[aria-label="Best rooftop antenna"]')).toHaveCount(
@@ -205,6 +214,7 @@ test("nine local pages and real upload through export", async ({
   await page.getByLabel("Map layer").selectOption("Heatmap");
   const map = page.getByRole("img", { name: "Interactive density map" });
   await expect(map).toBeVisible();
+  await expect(page.getByText("Vegetation · 9 × 9 cells")).toBeVisible();
   const box = await map.boundingBox();
   await map.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
   await expect(
@@ -264,9 +274,48 @@ test("nine local pages and real upload through export", async ({
     await page.mouse.click(pos[0], pos[1]);
   };
   await clickPixel(observer[0], observer[1]);
-  await expect(
-    page.getByRole("heading", { name: "Estimated grid" }),
-  ).toBeVisible();
+  await expect(page.getByLabel("Sampled visibility")).toBeVisible({
+    timeout: 30000,
+  });
+  // The two images must share the same transform in every viewing state.
+  const checkAlignment = async () => {
+    const aligned = await viewport.evaluate((el) => {
+      const [rgb, overlay] = el.querySelectorAll("image");
+      if (!overlay) return false;
+      const a = rgb.getBoundingClientRect(),
+        b = overlay.getBoundingClientRect();
+      return (
+        a.width > 0 &&
+        a.height > 0 &&
+        a.x === b.x &&
+        a.y === b.y &&
+        a.width === b.width &&
+        a.height === b.height &&
+        getComputedStyle(overlay).imageRendering === "pixelated"
+      );
+    });
+    expect(aligned).toBe(true);
+  };
+  await checkAlignment();
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  const rect = (await viewport.boundingBox())!;
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    rect.x + rect.width / 2 + 47,
+    rect.y + rect.height / 2 + 21,
+    { steps: 4 },
+  );
+  await page.mouse.up();
+  await checkAlignment();
+  await page.getByRole("button", { name: "Fullscreen viewer" }).click();
+  await expect
+    .poll(() => page.evaluate(() => !!document.fullscreenElement))
+    .toBe(true);
+  await checkAlignment();
+  await page.evaluate(() => document.exitFullscreen());
+  await page.getByRole("button", { name: "Fit to screen" }).click();
+  await checkAlignment();
   await clickPixel(observer[0] + 65, observer[1] + 30);
   await expect(page.getByText(/Exact ray to/)).toBeVisible();
   await shot("los");
@@ -399,15 +448,14 @@ test("nine local pages and real upload through export", async ({
   expect(runs).toBe(1);
   await nav("Building Height Estimation");
   await expect(
-    page.getByText(
-      "Building height estimation unavailable — no reliable building shadows detected.",
-    ),
+    page.getByText("No reliable building shadows detected.", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByLabel("Building height layer")).toBeVisible();
-  await page.getByLabel("Inspect building").selectOption("1");
   await expect(
-    page.getByText("Relative height index · Not evaluable"),
-  ).toBeVisible();
+    page.getByLabel("Building height map").locator("image"),
+  ).toHaveCount(1);
+  await expect(page.getByLabel("Inspect building")).toHaveCount(0);
+  await expect(page.getByLabel("Height map layer")).toHaveCount(0);
+  await expect(page.getByText("Building inspection")).toHaveCount(0);
   await shot("heights");
   const heightFile = page.waitForEvent("download");
   await page.getByRole("link", { name: "ZIP", exact: true }).click();
@@ -434,7 +482,7 @@ test("nine local pages and real upload through export", async ({
       "Clear",
       "Obstructed",
     ]);
-    await expect(page.getByText(/does not simulate diffraction/)).toBeVisible();
+    await expect(page.getByText(/RF coverage unverified/)).toBeVisible();
     await expect(
       page.getByRole("table", { name: "Mode comparison" }),
     ).toBeVisible();
@@ -447,7 +495,7 @@ test("nine local pages and real upload through export", async ({
     await shot("height-aware");
   } else {
     await expect(
-      page.getByText(/2D fallback · Verified metric elevations/),
+      page.getByText(/2D fallback · Building footprints/),
     ).toBeVisible();
     await checkMarker();
   }

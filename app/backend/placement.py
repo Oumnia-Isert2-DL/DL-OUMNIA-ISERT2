@@ -247,11 +247,11 @@ def find_best(mask, cores, seeds, geometry=None, *, engine=None):
     return min(leaders.values()), targets, step
 
 
-def visibility_map(engine, site, targets):
+def visibility_map(engine, site):
     x, y = site["x"], site["y"]
-    out = engine.image(x, y, math.ceil(math.hypot(*engine.mask.shape)), outdoor=True)
-    for tx, ty in targets:
-        out[ty, tx] = engine.ray(x, y, tx, ty)
+    radius = math.ceil(math.hypot(*engine.mask.shape))
+    samples = engine.image(x, y, radius, outdoor=True)
+    out = engine.display(samples, x, y, radius, outdoor=True)
     return "data:image/png;base64," + base64.b64encode(los.png(los.render(out))).decode(
         "ascii"
     )
@@ -304,7 +304,7 @@ def evaluate(ids, geometry=None):
                 density_fraction=weighted,
                 score=suitability(fraction, weighted),
             )
-            overlay = visibility_map(engine, site, targets)
+            overlay = visibility_map(engine, site)
             message = None
     return dict(
         width=w,

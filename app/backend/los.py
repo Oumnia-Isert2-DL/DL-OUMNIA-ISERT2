@@ -83,9 +83,11 @@ def analyze(ids, x, y, radius, step, geometry=None):
             "Ray budget exceeded. Increase the sampling step or reduce the radius."
         )
     engine = Visibility(ids, geometry)
-    # Statistics use the chosen sampling grid. The overlay traces its own
-    # native targets instead of painting one sample across its whole cell.
-    out = engine.image(x, y, radius, outdoor=ids[y, x] == 0)
+    # Preserve the original sample population for all counts. Extra scoring
+    # targets must not punch isolated pixels into the regular display grid.
+    outdoor = ids[y, x] == 0
+    out = engine.image(x, y, radius, outdoor)
+    display = engine.display(out, x, y, radius, outdoor)
     counts = [0, 0, 0, 0]
     for top in range(y0, y1, step):
         for left in range(x0, x1, step):
@@ -100,6 +102,8 @@ def analyze(ids, x, y, radius, step, geometry=None):
             code = engine.ray(x, y, tx, ty)
             counts[code] += 1
             out[ty, tx] = code
+            if code == UNASSESSED:
+                display[ty, tx] = UNASSESSED
     rays = counts[CLEAR] + counts[BLOCKED]
     evaluated = int((out != UNASSESSED).sum())
     stats = dict(
@@ -107,6 +111,7 @@ def analyze(ids, x, y, radius, step, geometry=None):
         radius=radius,
         step=step,
         estimated=step > 1,
+        display_stride=engine.display_stride(radius),
         width=w,
         height=h,
         rays=rays,
@@ -125,7 +130,7 @@ def analyze(ids, x, y, radius, step, geometry=None):
             for i in (CLEAR, BLOCKED)
         ],
     )
-    return out, stats
+    return display, stats
 
 
 def png(image):

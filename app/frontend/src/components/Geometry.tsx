@@ -31,43 +31,46 @@ export function GeometryControls({ reference }: { reference?: boolean }) {
   const { settings, setSettings, valid } = useGeometry();
   if (!reference)
     return (
-      <p className="height-note">
-        2D fallback · Verified metric elevations unavailable. Only building
-        footprints can obstruct rays.
+      <p
+        className="height-note"
+        title="Metric elevations unavailable. Only building footprints can block rays."
+      >
+        2D fallback · Building footprints
       </p>
     );
   return (
     <>
-      <p className="height-note">
-        ISPRS Potsdam 6_10 · Verified DSM + nDSM · 0.05 m/px · Mount{" "}
-        {settings.mount} m above roof or ground · Receiver {settings.receiver} m
-        above ground
-      </p>
-      <details className="advanced">
-        <summary>Advanced Settings</summary>
-        <div className="controls vertical-settings">
-          {(
-            [
-              ["mount", "Mount above base (m)"],
-              ["receiver", "Receiver (m)"],
-            ] as const
-          ).map(([k, label]) => (
-            <label key={k}>
-              {label}
-              <input
-                type="number"
-                min="0.01"
-                max="1000"
-                step="any"
-                value={settings[k]}
-                onChange={(e) =>
-                  setSettings({ ...settings, [k]: e.target.value })
-                }
-              />
-            </label>
-          ))}
-        </div>
-      </details>
+      <div className="geometry-summary">
+        <p className="height-note" title="Verified ISPRS Potsdam DSM and nDSM">
+          Height-aware · Mount {settings.mount} m · Receiver {settings.receiver}{" "}
+          m
+        </p>
+        <details className="advanced">
+          <summary>Advanced Settings</summary>
+          <div className="controls vertical-settings">
+            {(
+              [
+                ["mount", "Mount above base (m)"],
+                ["receiver", "Receiver (m)"],
+              ] as const
+            ).map(([k, label]) => (
+              <label key={k}>
+                {label}
+                <input
+                  type="number"
+                  min="0.01"
+                  max="1000"
+                  step="any"
+                  value={settings[k]}
+                  onChange={(e) =>
+                    setSettings({ ...settings, [k]: e.target.value })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        </details>
+      </div>
       {!valid && <p role="alert">Use positive heights up to 1,000 m.</p>}
     </>
   );

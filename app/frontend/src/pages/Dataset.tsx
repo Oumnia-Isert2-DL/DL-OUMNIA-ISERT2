@@ -1,13 +1,7 @@
 import { useState } from "react";
-import {
-  Box,
-  ChevronRight,
-  Database as DbIcon,
-  GitBranch,
-  Maximize2,
-} from "lucide-react";
+import { Box, Database as DbIcon, GitBranch, Maximize2 } from "lucide-react";
 import { Card, Legend, Metric, PageTitle } from "../components/UI";
-import { fmt, pct, titles, type Science } from "../data";
+import { fmt, pct, type Science } from "../data";
 
 const partNames: Record<string, string> = {
   train: "Training",
@@ -28,50 +22,25 @@ export function Dataset({ data: d }: { data: Science }) {
     total = groups.reduce((s, [, v]) => s + v.original_pairs, 0);
   return (
     <>
-      <PageTitle title={titles.Dataset[0]} detail={titles.Dataset[1]} />
+      <PageTitle title="Dataset" />
       <div className="dataset-banner">
         <div>
           <span className="eyebrow">ISPRS POTSDAM</span>
-          <h2>High-resolution aerial imagery</h2>
-          <p>
-            Paired RGB tiles and semantic annotations from Potsdam, Germany.
-          </p>
+          <h2>Aerial imagery and labels</h2>
         </div>
-        <span className="geo">
-          <DbIcon size={14} /> Dataset archive
-        </span>
       </div>
       <div className="metrics">
-        <Metric
-          label="Image-mask pairs"
-          value={fmt(total)}
-          detail="Original mirror inventory"
-          icon={<DbIcon />}
-        />
-        <Metric
-          label="Source tile"
-          value="512 × 512"
-          detail="Pixels · three RGB channels"
-          icon={<Maximize2 />}
-        />
-        <Metric
-          label="Model patch"
-          value="128 × 128"
-          detail="Native resolution"
-          icon={<Box />}
-        />
+        <Metric label="Image-mask pairs" value={fmt(total)} icon={<DbIcon />} />
+        <Metric label="Source tile" value="512 × 512" icon={<Maximize2 />} />
+        <Metric label="Model patch" value="128 × 128" icon={<Box />} />
         <Metric
           label="Scene groups"
           value={String(groups.reduce((s, [, v]) => s + v.scene_count, 0))}
-          detail="Includes excluded buffer"
           icon={<GitBranch />}
         />
       </div>
       <div className="columns">
-        <Card
-          title="Scene-disjoint partition"
-          detail="Paired images grouped by their original scene."
-        >
+        <Card title="Scene-disjoint partition">
           <div className="stackbar">
             {groups.map(([k, v], i) => (
               <i
@@ -108,15 +77,8 @@ export function Dataset({ data: d }: { data: Science }) {
               ))}
             </tbody>
           </table>
-          <p className="muted">
-            Scene isolation and buffer groups reduce spatial leakage. Separation
-            in physical metres is unverified.
-          </p>
         </Card>
-        <Card
-          title="Label contract"
-          detail="Original annotation IDs mapped to supervised targets."
-        >
+        <Card title="Label contract">
           <div className="class-list">
             {[0, 1, 2, 255].map((id) => (
               <div key={id}>
@@ -146,14 +108,10 @@ export function Dataset({ data: d }: { data: Science }) {
               </div>
             ))}
           </div>
-          <p className="muted">
-            Unowned overlap pixels also receive ignore ID 255 during evaluation.
-          </p>
         </Card>
       </div>
       <Card
         title="Paired sample gallery"
-        detail="Saved preparation previews with transparent ignored ground truth."
         tools={
           <select
             aria-label="Sample partition"
@@ -174,34 +132,6 @@ export function Dataset({ data: d }: { data: Science }) {
           alt={partNames[part] + " RGB, ground truth and overlay"}
         />
         <Legend data={d} />
-      </Card>
-      <Card title="Preprocessing sequence">
-        <div className="steps">
-          {[
-            [
-              "Paired extraction",
-              "Sample matching 128-pixel RGB and annotation windows.",
-            ],
-            [
-              "Train augmentation",
-              "Synchronize flips and quarter turns. Apply photometry only to RGB.",
-            ],
-            [
-              "Normalization",
-              "Scale RGB to [0,1], then apply ImageNet channel mean and standard deviation.",
-            ],
-            [
-              "Evaluation ownership",
-              "Use deterministic crops. Count each labelled scene pixel once in overlapping tiles.",
-            ],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <ChevronRight size={16} />
-              <h3>{k}</h3>
-              <p>{v}</p>
-            </div>
-          ))}
-        </div>
       </Card>
     </>
   );

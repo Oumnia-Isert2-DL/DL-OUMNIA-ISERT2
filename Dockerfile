@@ -1,11 +1,12 @@
-FROM node:24-bookworm-slim AS ui
+FROM node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS ui
 WORKDIR /ui
 COPY app/frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY app/frontend/ ./
 RUN npm run build
 
-FROM python:3.11-slim-bookworm
+FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+LABEL org.opencontainers.image.version="3.0.1"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 NUMBA_CACHE_DIR=/tmp/numba HOME=/tmp
 WORKDIR /studio
 COPY requirements-data.txt requirements-audit.txt app/requirements.txt ./

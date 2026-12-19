@@ -103,7 +103,6 @@ export function Inspector({
       <div className="card-head">
         <div>
           <h2>Result inspector</h2>
-          <p>Drag to pan both views together.</p>
         </div>
         <button
           className="icon-btn"

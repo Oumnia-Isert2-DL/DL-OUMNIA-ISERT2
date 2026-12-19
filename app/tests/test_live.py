@@ -125,13 +125,18 @@ def test_live_upload_to_all_exports(size):
         survey = js(path + "/heights/view")
         assert survey["estimated"] == 0 and survey["unresolved"] == 11
         assert "acquisition" not in survey and survey["direction_deg"] is None
-        assert all(r["relative_index"] is None for r in survey["buildings"])
+        assert survey["buildings"] == []
         with zipfile.ZipFile(io.BytesIO(call(path + "/heights/zip"))) as z:
             assert raster(z.read("heights.png")).shape[:2] == ids.shape
             assert raster(z.read("shadows.png")).shape[:2] == ids.shape
-            assert (
-                json.loads(z.read("heights.json"))["buildings"] == survey["buildings"]
+            rows = json.loads(z.read("heights.json"))["buildings"]
+            assert len(rows) == 11 and all(
+                r["relative_index"] is None and r["quality"] for r in rows
             )
+            np.testing.assert_array_equal(
+                raster(z.read("heights.png"))[:, :, :3], np.asarray(rgb)
+            )
+            assert not raster(z.read("shadows.png"))[:, :, 3].any()
             assert len(z.read("heights.csv").splitlines()) == 12
         assert scene["potsdam_demo"]
         flat = js(path + "/placement/json?mode=2d")

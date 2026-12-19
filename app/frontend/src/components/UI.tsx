@@ -51,7 +51,7 @@ export function Metric({
   label: string;
   value: string;
   suffix?: string;
-  detail: string;
+  detail?: string;
   icon: ReactNode;
 }) {
   return (
@@ -64,7 +64,7 @@ export function Metric({
         {value}
         <small>{suffix}</small>
       </strong>
-      <p>{detail}</p>
+      {detail && <p>{detail}</p>}
     </div>
   );
 }
@@ -138,14 +138,14 @@ export function PageTitle({
   children,
 }: {
   title: string;
-  detail: string;
+  detail?: string;
   children?: ReactNode;
 }) {
   return (
     <div className="page-title">
       <div>
         <h1>{title}</h1>
-        <p>{detail}</p>
+        {detail && <p>{detail}</p>}
       </div>
       {children}
     </div>

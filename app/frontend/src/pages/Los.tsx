@@ -3,22 +3,18 @@ import { useState } from "react";
 import { Crosshair, Download } from "lucide-react";
 import { Card, PageTitle } from "../components/UI";
 import { MapView } from "../components/MapView";
-import { fmt, go, sceneURL, shortNames, type Status } from "../data";
+import { fmt, go, sceneURL, type Status } from "../data";
 type Point = [number, number];
 type Analysis = {
   observer: Point;
   radius: number;
   step: number;
-  estimated: boolean;
+  display_stride: number;
   rays: number;
   geometry: { mode: string };
   obstructed_fraction: number | null;
   clear_fraction: number | null;
-  evaluated: number;
-  unevaluated: number;
-  seconds: number;
   map: string;
-  classes: { name: string; pixels: number; percent: number | null }[];
 };
 type Ray = {
   path: Point[];
@@ -45,11 +41,7 @@ export function Los({ state }: { state: Status | null }) {
   return (
     <>
       <PageTitle
-        title={
-          vertical
-            ? "Probable LoS — Height-aware"
-            : "Probable LoS — 2D fallback"
-        }
+        title="Line of sight"
         detail={
           state?.result
             ? state.image.filename +
@@ -58,7 +50,7 @@ export function Los({ state }: { state: Status | null }) {
               " × " +
               state.image.height +
               " px"
-            : "Native-resolution semantic ray tracing"
+            : undefined
         }
       />
       {state?.result && state.stage === "complete" ? (
@@ -203,13 +195,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
       <div className="geo-layout">
         <Card
           title="Visibility map"
-          detail={
-            busy
-              ? "Tracing native pixels…"
-              : tool === "Place observer"
-                ? "Click a roof or paved pixel to place the observer."
-                : "Click a target inside the circle to trace its exact path."
-          }
+          detail={busy ? "Tracing rays…" : undefined}
           tools={
             <div className="links">
               {["Place observer", "Inspect target"].map((t) => (
@@ -245,6 +231,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
             {result && layer.startsWith("LoS") && (
               <image
                 className="pixel"
+                aria-label="Visibility overlay"
                 href={result.map}
                 width={im.width}
                 height={im.height}
@@ -320,47 +307,26 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
         >
           {result && (
             <>
-              <h3>
-                {result.estimated ? "Estimated grid" : "Pixel-exact rays"}
-              </h3>
-              <p>
-                {result.step} px sampling · {result.radius} px radius ·{" "}
-                {(result.seconds * 1000).toFixed(1)} ms
-              </p>
-              {result.geometry.mode === "2d" && (
-                <p role="status">2D fallback · Building footprints only</p>
-              )}
-              {result.rays > 0 && (
-                <p>
-                  Clear rays · {((result.clear_fraction ?? 0) * 100).toFixed(1)}
-                  % · Obstructed rays ·{" "}
-                  {((result.obstructed_fraction ?? 0) * 100).toFixed(1)}%
-                </p>
-              )}
-              <table>
-                <thead>
-                  <tr>
-                    <th>Path class</th>
-                    <th>Pixels</th>
-                    <th>Share</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.classes.map((c) => (
-                    <tr key={c.name}>
-                      <td>{c.name}</td>
-                      <td>{fmt(c.pixels)}</td>
-                      <td>
-                        {c.percent == null ? "—" : c.percent.toFixed(2) + "%"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <small>
-                {fmt(result.evaluated)} evaluated pixels · {fmt(result.rays)}{" "}
-                sampled targets
-              </small>
+              <div className="ray-breakdown" aria-label="Sampled visibility">
+                {result.rays ? (
+                  <>
+                    <p>
+                      Clear rays ·{" "}
+                      {((result.clear_fraction ?? 0) * 100).toFixed(1)}%
+                    </p>
+                    <p>
+                      Obstructed rays ·{" "}
+                      {((result.obstructed_fraction ?? 0) * 100).toFixed(1)}%
+                    </p>
+                    <small>
+                      {fmt(result.rays)} sampled targets
+                      {result.display_stride > 1 ? " · Approximate map" : ""}
+                    </small>
+                  </>
+                ) : (
+                  <p>No assessable targets.</p>
+                )}
+              </div>
             </>
           )}
           {ray && (
@@ -385,14 +351,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
                   {ray.elevation.first_hit.ray_m.toFixed(2)} m
                 </p>
               )}
-              <p>
-                Exact ray to ({ray.target.join(", ")}) · {ray.path.length}{" "}
-                touched pixels
-              </p>
-              <p>
-                Encountered{" "}
-                {ray.encountered.map((k) => shortNames[k]).join(", ")}
-              </p>
+              <p>Exact ray to ({ray.target.join(", ")})</p>
             </div>
           )}
         </Card>
@@ -413,23 +372,6 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           </div>
         </Card>
       )}
-      <details className="card" open>
-        <summary>Interpretation and references</summary>
-        <p>
-          Green means clear after ignoring the initial roof. Red indicates a
-          later obstruction. Vegetation requires a height intersection. The 2D
-          fallback checks buildings only. Unassessed pixels stay transparent.
-          Geometric estimates cannot verify RF coverage.
-        </p>
-        <div className="links">
-          <a href="https://www.itu.int/rec/R-REC-P.1410-6-202308-I/en">
-            ITU-R P.1410-6 · Building blockage
-          </a>
-          <a href="https://www.itu.int/rec/R-REC-P.833-10-202109-I/en">
-            ITU-R P.833-10 · Vegetation attenuation
-          </a>
-        </div>
-      </details>
     </>
   );
 }

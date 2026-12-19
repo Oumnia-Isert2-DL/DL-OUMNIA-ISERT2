@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0 — Final Release
+# 5G Planning Studio V3.0.1 — Final Release
 
 Studio runs segmentation Model V2.1 locally. The eight services reuse a single native prediction. [Screenshots and checks](VERIFICATION.md)
 
@@ -110,7 +110,7 @@ Studio automatically examines the active RGB image and mask. An adaptive Otsu lu
 
 Each candidate contributes one direction from its roof contact centroid toward its dark-region centroid. A common direction requires coherent votes with at least two agreeing associations and 65% within 20° of the mean. The angle is clockwise from image right. Up to 96 starts per roof are traced along this direction. At least five and 60% must reach a shadow run of at least three pixels followed by two light ground samples. At least 75% of complete runs must agree within one pixel or 20% of the median. Quality reports profile agreement. At least two roofs must survive.
 
-The inlier median is a **length in pixels**. The relative index is 100 × length / longest accepted length in the same image. Use only for approximately flat scenes under consistent illumination. A single roof, merged silhouettes, oblique views and missing endpoints can prevent a reliable estimate. A missing result has a gray roof, blank CSV measurement and JSON null. The overlay includes accepted shadows only. PNG combines the layers. ZIP also contains the shadow layer and both data exports. Neither the angle nor the index supplies metric geometry.
+The inlier median is a **length in pixels**. The relative index is 100 × length / longest accepted length in the same image. Use only for approximately flat scenes under consistent illumination. A single roof, merged silhouettes, oblique views and missing endpoints can prevent a reliable estimate. The map and inspector include only accepted roofs and their associated shadows. Rejected roofs retain their original color, stay out of the picker and return no inspection result. Audit exports retain their IDs and reasons, with blank CSV measurements and JSON nulls. PNG combines the layers. ZIP also contains the shadow layer and both data exports. Neither the angle nor the index supplies metric geometry.
 
 ## Automatic placement and verified elevation
 
@@ -147,7 +147,7 @@ Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a ro
 
 All LoS routes use zero-based integer observer coordinates `x`, `y`. The app covers the image diagonal and automatically selects a sample step within the ray budget. API clients may override `radius` (1–12000 px) and `step` (1–512 px). The ray endpoint also requires `tx`, `ty`. Overlay opacity ranges from zero to one.
 
-The two features share the CPU tracer in `backend/visibility.py`, compiled by Numba. Supercover traversal includes both side contacts at corners. Grazing the corner of a paved pixel does not by itself end rooftop relaxation. The sampling step controls the ray statistics. The demo map independently evaluates native target pixels, so a single blocked sample cannot paint an entire block red. Larger frames use a bounded display grid with unsampled locations left transparent. Pixels outside the disk and unassessed rays have no visibility color.
+The two features share the CPU tracer in `backend/visibility.py`, compiled by Numba. Supercover traversal includes both side contacts at corners. Grazing the corner of a paved pixel does not by itself end rooftop relaxation. The sampling step controls the ray statistics. The demo map independently evaluates native target pixels, so a single blocked sample cannot paint an entire block red. On large frames both maps reconstruct the regular display grid using categorical nearest neighbors at the native pixel coordinates. The reporting grid is separate. The nearest sample sets the display color only. Unknown samples, out-of-radius locations and excluded rooftop targets remain transparent. The API reports the display stride. Reconstructed pixels add no observations to the statistics or suitability score. Selecting a target traces a fresh exact ray, which may differ from its approximate display color near a boundary.
 
 RGB supplies no obstacle height, antenna or terrain elevation, or frequency-dependent propagation inputs. This model cannot establish 3D LoS, Fresnel clearance, signal strength, coverage, RSRP, SINR or measured attenuation. The ITU references describe physical building blockage and vegetation effects. Grid-density coefficients are adjustable heuristics. Placement uses the fixed coefficients below. [ITU-R P.1410-6, §§2.1 and 4.1](https://www.itu.int/rec/R-REC-P.1410-6-202308-I/en) · [ITU-R P.833-10, Attenuation in vegetation](https://www.itu.int/rec/R-REC-P.833-10-202109-I/en)
 

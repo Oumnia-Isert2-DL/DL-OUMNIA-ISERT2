@@ -191,9 +191,42 @@ class Visibility:
                 )
         return code
 
-    def image(self, x, y, radius, outdoor=False):
+    def display_stride(self, radius):
         h, w = self.mask.shape
         width, height = min(w, 2 * radius + 1), min(h, 2 * radius + 1)
         visits = width * height * (width + height + min(width, height))
-        stride = max(1, math.ceil(math.sqrt(visits / DISPLAY_BUDGET)))
-        return raster(self.data, int(x), int(y), int(radius), stride, outdoor)
+        return max(1, math.ceil(math.sqrt(visits / DISPLAY_BUDGET)))
+
+    def image(self, x, y, radius, outdoor=False):
+        return raster(
+            self.data, int(x), int(y), int(radius), self.display_stride(radius), outdoor
+        )
+
+    def display(self, samples, x, y, radius, outdoor):
+        """Reconstruct the regular display grid only. Never count copies as traced rays."""
+        stride = self.display_stride(radius)
+        if stride == 1:
+            return samples
+        h, w = self.mask.shape
+        left, top = max(0, x - radius), max(0, y - radius)
+        bottom, right = min(h, y + radius + 1), min(w, x + radius + 1)
+
+        # Align nearest neighbors to the actual sample origin, including a
+        # partial final cell. An ordinary resize shifts the outer samples.
+        def nearest(start, stop):
+            offsets = np.arange(stop - start)
+            indices = (offsets + stride // 2) // stride
+            return start + stride * np.minimum(indices, (stop - start - 1) // stride)
+
+        window = np.s_[top:bottom, left:right]
+        result = np.full_like(samples, UNASSESSED)
+        region = result[window]
+        region[:] = samples[np.ix_(nearest(top, bottom), nearest(left, right))]
+        # The source palette includes transparent unknowns. Also clip the
+        # reconstructed cells to the exact native target domain.
+        if outdoor:
+            region[self.mask[window] == 0] = UNASSESSED
+        if radius**2 < max(x, w - 1 - x) ** 2 + max(y, h - 1 - y) ** 2:
+            yy, xx = np.ogrid[top:bottom, left:right]
+            region[(xx - x) ** 2 + (yy - y) ** 2 > radius**2] = UNASSESSED
+        return result

@@ -234,11 +234,10 @@ def encode(image):
 
 
 def layers(survey):
-    # Scene-relative index bands, gray for unresolved roofs. Alpha preserves the RGB context.
+    # Scene-relative index bands, transparent for unresolved roofs. Alpha preserves the RGB context.
     palette = np.array(
         [
             [0, 0, 0, 0],
-            [148, 163, 184, 188],
             [47, 192, 193, 210],
             [63, 134, 238, 210],
             [161, 120, 242, 210],
@@ -247,9 +246,9 @@ def layers(survey):
         np.uint8,
     )
     bands = [0] + [
-        1
+        0
         if row["relative_index"] is None
-        else 2 + int(np.searchsorted([25, 50, 75], row["relative_index"], side="right"))
+        else 1 + int(np.searchsorted([25, 50, 75], row["relative_index"], side="right"))
         for row in survey.rows
     ]
     heights = Image.fromarray(palette[np.asarray(bands)[survey.labels]])
@@ -288,6 +287,11 @@ def deliver(survey, original, kind, source):
         return buf.getvalue().encode(), "text/csv"
     roofs, shadows = layers(survey)
     if kind == "view":
+        # Public inspection uses stable source IDs, which need not be consecutive.
+        # Audit exports above still include every rejected association.
+        meta["buildings"] = [
+            row for row in survey.rows if row["relative_index"] is not None
+        ]
         return dict(**meta, roofs=encode(roofs), shadows=encode(shadows))
     with Image.open(io.BytesIO(original)) as rgb:
         image = Image.alpha_composite(

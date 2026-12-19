@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0 verification
+# 5G Planning Studio V3.0.1 verification
 
 ## Final screenshots
 
@@ -8,14 +8,15 @@
 
 ## Final local checks
 
-- 66 application unit tests and 5 live HTTP tests passed. Repository tests passed 134 with 6 skips (five CUDA-specific and one opt-in dataset check).
+- 72 application tests and 5 live HTTP tests passed. Regression cases cover continuous clear and blocked strips, partial boundaries, transparent exclusions and independent sample counts at 512 × 512, 1035 × 711, 1500 × 840 and 701 × 1499.
+- An additional browser run on a local 1035 × 711 aerial image checked both maps, zoom, pan, fullscreen, exact inspection and mask preservation. A paved observer used 759 reporting rays. Nearest-neighbor display covered the frame while 185,167 unique evaluated pixels contributed to pixel statistics. The high predicted building fraction made visibility sensitive to observer position. No private imagery is included.
 - One Edge walkthrough exercised all nine pages including upload, a single inference request, shadow inspection, full-image analysis, single-marker alignment, layer changes, pan, zoom, resize, fullscreen, downloads, scene replacement and mobile navigation. No console errors or unexpected external requests were observed.
 - Ruff, Python compilation, TypeScript and Vite checks passed. Vite warned about the main JavaScript chunk and left the FastAPI overview URL to resolve at runtime.
-- On Windows, one native demo run took 2.324 s for CPU segmentation, 16 tiles, with sampled service RSS reaching 528.5 MiB during inference. Placement took 1.244 s. Timings vary by load and hardware. For the clean Linux build and runtime measurements see [Studio container runs](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/actions/workflows/studio.yml).
+- The local Windows Docker build used cached dependencies, with the V3.0.1 lockfile reinstalled offline. The [Studio container workflow](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/actions/workflows/studio.yml) independently builds the published source on Linux and records health, inference and resource usage.
 
 ## Shadow geometry and reference evidence
 
-The isolated synthetic fixture has two known rectangular roofs and shadows. Without solar inputs the survey recovered 30 and 15 px and relative indices 100 and 50. Rotation tests covered four image orientations. Synthetic checks also covered fragmentation, truncation, conflicting directions, vegetation and insufficient contrast. They establish software behavior only.
+The isolated synthetic fixture has two known shadow-bearing roofs. The browser fixture also includes a rejected roof between their IDs. Without solar inputs the survey recovered 30 and 15 px and relative indices 100 and 50. Rotation tests covered four image orientations. Synthetic checks also covered fragmentation, truncation, conflicting directions, vegetation and insufficient contrast. They establish software behavior only.
 
 **Potsdam reference check.** The [ISPRS Potsdam benchmark](https://www.isprs.org/resources/datasets/benchmarks/UrbanSemLab/2d-sem-label-potsdam.aspx) describes the DSM and automatically normalized DSM. The [official data archive](https://isprs.org/resources/datasets/benchmarks/UrbanSemLab/default.aspx) includes both. The source 6_10 RGB tile and its normalized DSM JPEG each measure 6,000 × 6,000. The source world file gives +0.05 and −0.05 m per column and row with no rotation. The crop starting at column 1,536 and row 3,584 matched every RGB value of the 512 × 512 demo.
 

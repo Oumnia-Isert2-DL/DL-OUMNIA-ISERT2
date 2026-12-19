@@ -3,14 +3,11 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
-  FileImage,
   FolderOpen,
   ImagePlus,
-  Layers3,
   LoaderCircle,
   Play,
   RotateCcw,
-  ScanLine,
   UploadCloud,
 } from "lucide-react";
 import {
@@ -19,13 +16,12 @@ import {
   fmt,
   sceneURL,
   shortNames,
-  titles,
   type Health,
   type ImageInfo,
   type Science,
   type Status,
 } from "../data";
-import { Card, Legend, Notice, PageTitle } from "../components/UI";
+import { Card, PageTitle } from "../components/UI";
 import { Inspector } from "../components/Inspector";
 
 const sessionKey = "studio.current.scene";
@@ -176,10 +172,7 @@ export function Workspace({
   const open = () => picker.current?.click();
   return (
     <>
-      <PageTitle
-        title={titles.Segmentation[0]}
-        detail={titles.Segmentation[1]}
-      />
+      <PageTitle title="Segmentation" />
       <input
         ref={picker}
         type="file"
@@ -198,10 +191,7 @@ export function Workspace({
       )}
       {!im ? (
         <div className="columns workspace-empty">
-          <Card
-            title="Source image"
-            detail="Choose a local aerial photograph to analyze."
-          >
+          <Card title="Source image">
             <div
               className={"dropzone " + (drop ? "dragged" : "")}
               onDragOver={(e) => {
@@ -227,10 +217,7 @@ export function Workspace({
               </button>
             </div>
           </Card>
-          <Card
-            title="Try a Potsdam image"
-            detail="Run the model on a genuine training tile."
-          >
+          <Card title="Try a Potsdam image">
             <img
               className="demo-img"
               src="/api/demo-image"
@@ -252,7 +239,6 @@ export function Workspace({
             alt="Original upload thumbnail"
           />
           <div>
-            <small className="eyebrow">SOURCE IMAGE</small>
             <h3>{im.filename}</h3>
             <p>
               {im.width} × {im.height} px · {(im.bytes / 1024).toFixed(0)} KiB
@@ -288,7 +274,7 @@ export function Workspace({
           {action ||
             {
               queued: "Queued",
-              predicting: "Predicting and stitching tiles",
+              predicting: "Segmenting image…",
               summarizing: "Computing class statistics",
             }[state!.stage as "queued"]}
           {running && (
@@ -306,10 +292,7 @@ export function Workspace({
       )}
       {state?.error && <p className="error">{state.error}</p>}
       {im && !res && (
-        <Card
-          title="Original image"
-          detail="Native raster · preview fitted to the viewport"
-        >
+        <Card title="Original image">
           <img
             className="original-preview"
             src={sceneURL(im.id) + "/original"}
@@ -321,10 +304,6 @@ export function Workspace({
         <>
           <div className="success">
             <CheckCircle2 size={15} /> Segmentation complete{" "}
-            <span>
-              {res.seconds.toFixed(2)} s · {state?.tiles_total} tiles ·{" "}
-              {res.device.toUpperCase()}
-            </span>
           </div>
           <button
             className="primary density-action"
@@ -348,10 +327,7 @@ export function Workspace({
             setVisible={setVisible}
           />
           <div className="columns">
-            <Card
-              title="Land-cover distribution"
-              detail="Share of pixels assigned to each predicted class."
-            >
+            <Card title="Land-cover distribution">
               <div className="distribution">
                 <div
                   className="donut"
@@ -418,17 +394,7 @@ export function Workspace({
                 </tbody>
               </table>
             </Card>
-            <Card
-              title="Export results"
-              detail={
-                "Original resolution · " +
-                im.width +
-                " × " +
-                im.height +
-                " · model " +
-                res.model
-              }
-            >
+            <Card title="Export results">
               <div className="export-list">
                 {downloads.map(([k, label]) => (
                   <a
@@ -450,41 +416,10 @@ export function Workspace({
                   </a>
                 ))}
               </div>
-              <p className="muted">
-                The overlay uses your visible classes and opacity. The raw and
-                color masks include all predicted classes.
-              </p>
             </Card>
           </div>
         </>
       )}
-      {!im && (
-        <Card title="Inference pipeline">
-          <div className="steps">
-            {[
-              [FileImage, "Validate RGB"],
-              [ScanLine, "Predict 128 × 128 tiles"],
-              [LayersIcon, "Reconstruct mask"],
-              [Download, "Export results"],
-            ].map(([Icon, text]) => {
-              const I = Icon as typeof FileImage;
-              return (
-                <div key={String(text)}>
-                  <I size={18} />
-                  <h3>{String(text)}</h3>
-                </div>
-              );
-            })}
-          </div>
-          <Legend data={data} />
-        </Card>
-      )}
-      <Notice>
-        External-image results describe predicted land cover. Accuracy requires
-        a matching annotation; RF coverage requires separate propagation
-        modelling.
-      </Notice>
     </>
   );
 }
-const LayersIcon = Layers3;
