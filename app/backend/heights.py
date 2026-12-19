@@ -190,6 +190,7 @@ class Survey:
     def summary(self):
         lengths = [r["length_px"] for r in self.rows if r["length_px"] is not None]
         return dict(
+            method="studio-paved-otsu-roof-profiles",
             estimated=len(lengths),
             unresolved=len(self.rows) - len(lengths),
             maximum_px=max(lengths, default=None),

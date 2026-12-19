@@ -11,7 +11,7 @@ const fs = require("node:fs"),
     const root = path.resolve(__dirname, "../..");
     for (const [name, file] of [
       ["architecture", "VGGNET Architecture.xml"],
-      ["workflow", "workflow_pipeline_5g.drawio.xml"],
+      ["workflow", "Segmentation_Workflow.drawio.xml"],
     ]) {
       const xml = fs.readFileSync(
         path.join(root, "docs/diagrams", file),

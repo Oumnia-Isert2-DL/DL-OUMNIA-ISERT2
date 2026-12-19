@@ -23,11 +23,11 @@ type Ray = {
   classification: string;
   elevation?: {
     tx_m: number | null;
-    rx_m: number;
+    rx_m: number | null;
     first_hit: {
       x: number;
       y: number;
-      height_agl_m: number;
+      height_agl_m: number | null;
       surface_m: number;
       ray_m: number;
     } | null;
@@ -338,15 +338,21 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
                   {ray.elevation.tx_m == null
                     ? "unknown"
                     : ray.elevation.tx_m.toFixed(2) + " m"}{" "}
-                  · Rx {ray.elevation.rx_m.toFixed(2)} m
+                  · Rx{" "}
+                  {ray.elevation.rx_m == null
+                    ? "unknown"
+                    : ray.elevation.rx_m.toFixed(2) + " m"}
                 </p>
               )}
               {ray.elevation?.first_hit && (
                 <p>
                   First hit ({ray.elevation.first_hit.x},{" "}
                   {ray.elevation.first_hit.y}) ·{" "}
-                  {ray.elevation.first_hit.height_agl_m.toFixed(2)} m above
-                  ground · Surface{" "}
+                  {ray.elevation.first_hit.height_agl_m == null
+                    ? "unknown height above ground"
+                    : ray.elevation.first_hit.height_agl_m.toFixed(2) +
+                      " m above ground"}{" "}
+                  · Surface{" "}
                   {ray.elevation.first_hit.surface_m.toFixed(2)} m · Ray{" "}
                   {ray.elevation.first_hit.ray_m.toFixed(2)} m
                 </p>

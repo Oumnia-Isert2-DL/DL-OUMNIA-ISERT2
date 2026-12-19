@@ -1,5 +1,6 @@
 """Synthetic geometry with known inputs, independent of the released model."""
 
+import json
 import math
 
 import numpy as np
@@ -117,6 +118,22 @@ def test_midpoint_intersection(height, expected):
     grid, stats = los.analyze(mask, 0, 1, 11, 1, geometry)
     assert grid[1, 10] == expected
     assert stats["unevaluated"] == int((grid == 3).sum())
+
+
+@pytest.mark.parametrize("missing_x", [0, 5, 10])
+def test_missing_elevation_is_transparent_and_json_safe(missing_x):
+    mask = np.full((3, 11), 2, dtype=np.uint8)
+    mask[:, 0] = 0
+    mask[:, 5] = 1
+    surface = np.zeros(mask.shape)
+    surface[:, 0] = 8
+    surface[:, missing_x] = np.nan
+    geometry = heights.Geometry(mask, (surface, surface))
+    ray = los.inspect_ray(mask, 0, 1, 10, 1, 11, geometry)
+    assert ray["classification"] == "Unassessed"
+    json.dumps(ray, allow_nan=False)
+    grid, _ = los.analyze(mask, 0, 1, 11, 1, geometry)
+    assert grid[1, 10] == 3
 
 
 def test_no_synthetic_elevation_from_pixel_lengths():
@@ -334,8 +351,6 @@ def test_suspected_vehicle_with_mixed_classes_and_spurious_surface():
 
 
 def test_relative_roofs_only_and_rejected_audit_rows():
-    import json
-
     rgb, ids = synthetic()
     ids[48:65, 145:168] = 0
     survey = heights.analyze(rgb, ids)

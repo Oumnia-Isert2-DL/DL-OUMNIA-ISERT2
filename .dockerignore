@@ -37,7 +37,7 @@
 !configs/finetune_v2.json
 !docs/data_examples/*.png
 !docs/diagrams/VGGNET Architecture.xml
-!docs/diagrams/workflow_pipeline_5g.drawio.xml
+!docs/diagrams/Segmentation_Workflow.drawio.xml
 !docs/diagrams/workflow-preview.svg
 !experiments/v1/test/metrics.json
 !experiments/v2.1/test/metrics.json

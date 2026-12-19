@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" compressed="false" agent="Editable native mxGraph architecture diagram">
   <diagram id="unet-mvp" name="VGG16-BN Encoder + U-Net Decoder — Potsdam">
-    <mxGraphModel dx="4553" dy="2500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3800" pageHeight="2660" background="#FFFFFF" math="0" shadow="0">
+    <mxGraphModel dx="2092" dy="1149" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3800" pageHeight="2660" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -195,10 +195,10 @@
         <mxCell id="title" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=40;fontColor=#263746;fontStyle=1;spacing=0;" value="VGG16-BN Encoder + U-Net Decoder" vertex="1">
           <mxGeometry height="60" width="3700" x="50" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="encoder_label" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=20;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ENCODER · contracting path" vertex="1">
+        <mxCell id="encoder_label" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=20;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ENCODER &#xa;" vertex="1">
           <mxGeometry height="36" width="370" x="280" y="230" as="geometry" />
         </mxCell>
-        <mxCell id="decoder_label" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=20;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="DECODER · expansive path" vertex="1">
+        <mxCell id="decoder_label" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=20;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="DECODER&#xa;" vertex="1">
           <mxGeometry height="36" width="370" x="2200" y="230" as="geometry" />
         </mxCell>
         <mxCell id="input" connectable="0" parent="1" style="group;html=0;container=1;collapsible=0;recursiveResize=0;fontStyle=1" value="" vertex="1">
@@ -282,9 +282,6 @@
         <mxCell id="E1_ops" connectable="0" parent="E1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 2" vertex="1">
           <mxGeometry height="24" width="350" x="-5" y="277" as="geometry" />
         </mxCell>
-        <mxCell id="E1_transfer" connectable="0" parent="E1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ImageNet pretrained · initially frozen" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
-        </mxCell>
         <mxCell id="E2" connectable="0" parent="1" style="group;html=0;container=1;collapsible=0;recursiveResize=0;fontStyle=1" value="" vertex="1">
           <mxGeometry height="340" width="340" x="500" y="650" as="geometry" />
         </mxCell>
@@ -321,7 +318,7 @@
         <mxCell id="E2_ops" connectable="0" parent="E2" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 2" vertex="1">
           <mxGeometry height="24" width="350" x="-5" y="277" as="geometry" />
         </mxCell>
-        <mxCell id="E2_transfer" connectable="0" parent="E2" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ImageNet pretrained · initially frozen" vertex="1">
+        <mxCell id="E2_transfer" connectable="0" parent="E2" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="&#xa;" vertex="1">
           <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
         </mxCell>
         <mxCell id="E3" connectable="0" parent="1" style="group;html=0;container=1;collapsible=0;recursiveResize=0;fontStyle=1" value="" vertex="1">
@@ -359,9 +356,6 @@
         </mxCell>
         <mxCell id="E3_ops" connectable="0" parent="E3" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 3" vertex="1">
           <mxGeometry height="24" width="350" x="-5" y="277" as="geometry" />
-        </mxCell>
-        <mxCell id="E3_transfer" connectable="0" parent="E3" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ImageNet pretrained · initially frozen" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
         </mxCell>
         <mxCell id="E3_conv3_layer2" connectable="0" parent="E3" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#E7F4F8;strokeColor=#5E9EB6;strokeWidth=1.5;fontStyle=1" value="" vertex="1">
           <mxGeometry height="90" width="82" x="252" y="61" as="geometry" />
@@ -411,9 +405,6 @@
         <mxCell id="E4_ops" connectable="0" parent="E4" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 3" vertex="1">
           <mxGeometry height="24" width="350" x="-5" y="277" as="geometry" />
         </mxCell>
-        <mxCell id="E4_transfer" connectable="0" parent="E4" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ImageNet pretrained · initially frozen" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
-        </mxCell>
         <mxCell id="E4_conv3_layer2" connectable="0" parent="E4" style="rounded=0;whiteSpace=wrap;html=0;fillColor=#E7F4F8;strokeColor=#5E9EB6;strokeWidth=1.5;fontStyle=1" value="" vertex="1">
           <mxGeometry height="70" width="94" x="268" y="71" as="geometry" />
         </mxCell>
@@ -458,9 +449,6 @@
         </mxCell>
         <mxCell id="B_ops" connectable="0" parent="B" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 3" vertex="1">
           <mxGeometry height="24" width="350" x="-5" y="277" as="geometry" />
-        </mxCell>
-        <mxCell id="B_transfer" connectable="0" parent="B" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="ImageNet pretrained · initially frozen" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
         </mxCell>
         <mxCell id="B_conv_op" edge="1" parent="B" source="B_conv1" style="edgeStyle=none;rounded=0;html=0;endArrow=block;endFill=1;endSize=10;strokeColor=#75AC8A;strokeWidth=3;fontFamily=Helvetica;fontSize=18;fontColor=#263746;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontStyle=1" target="B_conv2" value="">
           <mxGeometry relative="1" as="geometry">
@@ -539,9 +527,6 @@
         <mxCell id="D4_ops" connectable="0" parent="D4" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=16;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 2" vertex="1">
           <mxGeometry height="24" width="310" x="60" y="277" as="geometry" />
         </mxCell>
-        <mxCell id="D4_transfer" connectable="0" parent="D4" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="Newly initialized · trainable" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
-        </mxCell>
         <mxCell id="D3" connectable="0" parent="1" style="group;html=0;container=1;collapsible=0;recursiveResize=0;fontStyle=1" value="" vertex="1">
           <mxGeometry height="340" width="350" x="1760" y="1000" as="geometry" />
         </mxCell>
@@ -595,9 +580,6 @@
         </mxCell>
         <mxCell id="D3_ops" connectable="0" parent="D3" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=16;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 2" vertex="1">
           <mxGeometry height="24" width="310" x="60" y="277" as="geometry" />
-        </mxCell>
-        <mxCell id="D3_transfer" connectable="0" parent="D3" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="Newly initialized · trainable" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
         </mxCell>
         <mxCell id="D2" connectable="0" parent="1" style="group;html=0;container=1;collapsible=0;recursiveResize=0;fontStyle=1" value="" vertex="1">
           <mxGeometry height="340" width="350" x="1980" y="650" as="geometry" />
@@ -653,9 +635,6 @@
         <mxCell id="D2_ops" connectable="0" parent="D2" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=16;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 2" vertex="1">
           <mxGeometry height="24" width="310" x="60" y="277" as="geometry" />
         </mxCell>
-        <mxCell id="D2_transfer" connectable="0" parent="D2" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="Newly initialized · trainable" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
-        </mxCell>
         <mxCell id="D1" connectable="0" parent="1" style="group;html=0;container=1;collapsible=0;recursiveResize=0;fontStyle=1" value="" vertex="1">
           <mxGeometry height="340" width="350" x="2200" y="300" as="geometry" />
         </mxCell>
@@ -709,9 +688,6 @@
         </mxCell>
         <mxCell id="D1_ops" connectable="0" parent="D1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=16;fontColor=#687984;fontStyle=1;spacing=0;" value="[Conv 3×3 → BN → ReLU] × 2" vertex="1">
           <mxGeometry height="24" width="310" x="60" y="277" as="geometry" />
-        </mxCell>
-        <mxCell id="D1_transfer" connectable="0" parent="D1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#5E9EB6;fontStyle=1;spacing=0;" value="Newly initialized · trainable" vertex="1">
-          <mxGeometry height="27" width="365" x="-5" y="310" as="geometry" />
         </mxCell>
         <mxCell id="pool_1_label" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=20;fontColor=#D07986;fontStyle=1;spacing=0;" value="MaxPool 2×2" vertex="1">
           <mxGeometry height="29" width="200" x="30" y="655" as="geometry" />
@@ -887,7 +863,7 @@
         <mxCell id="legend_text_1" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="MaxPool2D 2×2 · stride 2" vertex="1">
           <mxGeometry height="44" width="1360" x="2815" y="1278" as="geometry" />
         </mxCell>
-        <mxCell id="legend_text_2" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="ConvTranspose2D 2×2 · stride 2 · bias=True" vertex="1">
+        <mxCell id="legend_text_2" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="ConvTranspose2D 2×2 · &#xa;" vertex="1">
           <mxGeometry height="44" width="1360" x="2815" y="1336" as="geometry" />
         </mxCell>
         <mxCell id="legend_text_3" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="Skip connection → channel-wise concatenation" vertex="1">
@@ -958,30 +934,6 @@
         </mxCell>
         <mxCell id="vgg_project_subtitle" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="Aerial Image Semantic Segmentation — 5G Planning" vertex="1">
           <mxGeometry height="44" width="3700" x="50" y="112" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_architecture_summary" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="128×128 RGB input · 4 skip levels · 3 output classes · ≈18.56 M parameters · encoder pretrained on ImageNet-1K" vertex="1">
-          <mxGeometry height="36" width="3700" x="50" y="172" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_taxonomy_pending" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=22;fontColor=#263746;fontStyle=1;spacing=0;" value="Provisional target IDs; actual Potsdam annotation PNG encoding still needs an audit." vertex="1">
-          <mxGeometry height="40" width="1015" x="2660" y="1037" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_pretraining_note_title" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="PRETRAINING STATUS · SOW CONFORMITY GAP" vertex="1">
-          <mxGeometry height="44" width="1060" x="2640" y="1590" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_pretraining_note" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=24;fontColor=#263746;fontStyle=1;spacing=0;" value="ImageNet-pretrained classification encoder;&#xa;segmentation decoder trained from scratch.&#xa;This does not establish full segmentation-model&#xa;pretraining required by a strict SOW interpretation." vertex="1">
-          <mxGeometry height="140" width="1060" x="2640" y="1642" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_model_details" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=22;fontColor=#263746;fontStyle=1;spacing=0;" value="Encoder weights: VGG16_BN_Weights.IMAGENET1K_V1.&#xa;Use convolutional features before Pool5; exclude classifier and adaptive average pooling.&#xa;Initially freeze E1–E4 and stage 5; keep encoder BN running statistics fixed.&#xa;Up-convolutions, decoder and head: newly initialized and trainable.&#xa;Conv 3×3: stride 1, padding 1; encoder bias=True, decoder bias=False.&#xa;ConvTranspose 2×2 and final Conv 1×1: bias=True.&#xa;CPU only · 8 GB RAM · batch size 1; memory and speed benchmarks pending." vertex="1">
-          <mxGeometry height="300" width="1060" x="2640" y="1810" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_parameter_details" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=22;fontColor=#263746;fontStyle=1;spacing=0;" value="18,555,395 parameters total (≈18.56 M).&#xa;Encoder, initially frozen: 14,723,136.&#xa;Decoder / up-convolutions / head, trainable: 3,832,259." vertex="1">
-          <mxGeometry height="96" width="1060" x="2640" y="2130" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_parameter_basis" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=22;fontColor=#263746;fontStyle=1;spacing=0;" value="Includes convolution biases and BN scale/offset; excludes BN running buffers.&#xa;Planned architecture only; no weights downloaded, model run or training performed." vertex="1">
-          <mxGeometry height="68" width="1060" x="2640" y="2238" as="geometry" />
-        </mxCell>
-        <mxCell id="vgg_official_source" connectable="0" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;overflow=hidden;fontFamily=Helvetica;fontSize=17;fontColor=#687984;fontStyle=1;spacing=0;" value="Official architecture: github.com/pytorch/vision/blob/main/torchvision/models/vgg.py&#xa;Weights: docs.pytorch.org/vision/stable/models/generated/torchvision.models.vgg16_bn.html" vertex="1">
-          <mxGeometry height="100" width="1060" x="2640" y="2330" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

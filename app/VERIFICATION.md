@@ -1,4 +1,6 @@
-# 5G Planning Studio V3.0.1 verification
+# 5G Planning Studio V3.0.2 verification
+
+[Shadow and viewshed comparison](GEOSPATIAL.md)
 
 ## Final screenshots
 
@@ -6,13 +8,19 @@
 
 [Reference ray](screenshots/reference-ray.png) · [Controlled shadows](screenshots/synthetic-heights.png) · [Synthetic 2D fallback](screenshots/fallback.png) · [Workflow](screenshots/workflow.png) · [Toolchain](screenshots/toolchain.png)
 
+The two diagram captures show the refreshed V3.0.2 sources. Other captures document the unchanged V3.0.1 workflow.
+
 ## Final local checks
 
-- 72 application tests and 5 live HTTP tests passed. Regression cases cover continuous clear and blocked strips, partial boundaries, transparent exclusions and independent sample counts at 512 × 512, 1035 × 711, 1500 × 840 and 701 × 1499.
+- Both downloaded XML files matched the supplied originals byte for byte. The smoke test compares SVG previews and both download formats with the checkout. Edge inspection covered both diagrams at fit and at 196% in fullscreen. The large model diagram needs zoom for individual layer labels.
+- The fresh service with verified elevation returned (161, 252), 171/201 clear and S = 77.68. A separate service without the cache returned (45, 255), 173/201 clear and S = 78.27. Each loaded one V2.1 checkpoint. The local Docker VM had 1.92 GiB available.
+
+
+- 75 application tests and 5 live HTTP tests passed. Regression cases cover continuous clear and blocked strips, partial boundaries, transparent exclusions and independent sample counts at 512 × 512, 1035 × 711, 1500 × 840 and 701 × 1499.
 - An additional browser run on a local 1035 × 711 aerial image checked both maps, zoom, pan, fullscreen, exact inspection and mask preservation. A paved observer used 759 reporting rays. Nearest-neighbor display covered the frame while 185,167 unique evaluated pixels contributed to pixel statistics. The high predicted building fraction made visibility sensitive to observer position. No private imagery is included.
 - One Edge walkthrough exercised all nine pages including upload, a single inference request, shadow inspection, full-image analysis, single-marker alignment, layer changes, pan, zoom, resize, fullscreen, downloads, scene replacement and mobile navigation. No console errors or unexpected external requests were observed.
 - Ruff, Python compilation, TypeScript and Vite checks passed. Vite warned about the main JavaScript chunk and left the FastAPI overview URL to resolve at runtime.
-- The local Windows Docker build used cached dependencies, with the V3.0.1 lockfile reinstalled offline. The [Studio container workflow](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/actions/workflows/studio.yml) independently builds the published source on Linux and records health, inference and resource usage.
+- The local Windows Docker build used cached dependencies, with the V3.0.2 lockfile reinstalled offline. The [Studio container workflow](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/actions/workflows/studio.yml) independently builds the published source on Linux and records health, inference and resource usage.
 
 ## Shadow geometry and reference evidence
 

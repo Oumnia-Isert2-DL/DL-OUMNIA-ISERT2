@@ -9,7 +9,14 @@ import zipfile
 
 from PIL import Image
 
-from app.backend.visibility import BLOCKED, CLEAR, COLORS, UNASSESSED, Visibility
+from app.backend.visibility import (
+    BLOCKED,
+    CLEAR,
+    COLORS,
+    UNASSESSED,
+    Visibility,
+    method,
+)
 
 NAMES = {CLEAR: "Clear", BLOCKED: "Obstructed", UNASSESSED: "Unassessed"}
 MAX_VISITS = 4_000_000
@@ -118,7 +125,7 @@ def analyze(ids, x, y, radius, step, geometry=None):
         evaluated=evaluated,
         unevaluated=int(ids.size - evaluated),
         seconds=time.perf_counter() - start,
-        geometry=geometry.settings if geometry else {"mode": "2d"},
+        geometry=method(geometry),
         clear_fraction=counts[CLEAR] / rays if rays else None,
         obstructed_fraction=counts[BLOCKED] / rays if rays else None,
         classes=[

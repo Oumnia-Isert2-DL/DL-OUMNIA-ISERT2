@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from app.backend import density, los
-from app.backend.visibility import BLOCKED, CLEAR, UNASSESSED, Visibility
+from app.backend.visibility import BLOCKED, CLEAR, UNASSESSED, Visibility, method
 
 WEIGHTS = (1.0, 0.4, 0.0)
 CONNECTED = np.ones((3, 3), bool)
@@ -317,7 +317,7 @@ def evaluate(ids, geometry=None):
         density_fraction=weighted,
         recommendation=site,
         all_uncertain=bool(seeds and targets and site is None),
-        geometry=geometry.settings if geometry else {"mode": "2d"},
+        geometry=method(geometry),
         message=message,
         map=overlay,
         seconds=time.perf_counter() - start,

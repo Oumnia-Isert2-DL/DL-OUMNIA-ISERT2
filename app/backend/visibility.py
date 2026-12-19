@@ -55,7 +55,7 @@ def trace(data, x, y, tx, ty):
     host = regions[y, x] if mask[y, x] == 0 else 0
     origin_zone = host
     start = surface[y, x] if host else ground[y, x]
-    if vertical and math.isnan(start):
+    if vertical and (not math.isfinite(start) or not math.isfinite(ground[ty, tx])):
         return UNASSESSED, -1, -1
     dx, dy = tx - x, ty - y
     d2 = dx * dx + dy * dy
@@ -106,7 +106,7 @@ def trace(data, x, y, tx, ty):
                 continue
             if not vertical:
                 return BLOCKED, px, py
-            if math.isnan(height):
+            if not math.isfinite(height):
                 unknown = True
                 continue
             along = (px - x) * dx + (py - y) * dy
@@ -132,6 +132,12 @@ def raster(data, x, y, radius, step, outdoor):
                 continue
             result[ty, tx] = trace(data, x, y, tx, ty)[0]
     return result
+
+
+def method(geometry):
+    """Identify the shared ranking, map and exact-inspection algorithm in exports."""
+    settings = geometry.settings if geometry else {"mode": "2d"}
+    return {**settings, "method": "studio-supercover-host-relaxed"}
 
 
 class Visibility:
@@ -164,16 +170,19 @@ class Visibility:
         code, px, py = trace(self.data, int(x), int(y), int(tx), int(ty))
         g = self.geometry
         if audit is not None and g:
+            def finite(value):
+                return value if math.isfinite(value) else None
+
             tx_m = (
                 g.surface[y, x] if self.mask[y, x] == 0 else g.ground_m(x, y)
             ) + g.mount
             rx_m = g.ground_m(tx, ty) + g.receiver
             audit.update(
                 source=g.settings["source"],
-                tx_ground_m=g.ground_m(x, y),
-                tx_m=None if math.isnan(tx_m) else tx_m,
-                rx_ground_m=g.ground_m(tx, ty),
-                rx_m=rx_m,
+                tx_ground_m=finite(g.ground_m(x, y)),
+                tx_m=finite(tx_m),
+                rx_ground_m=finite(g.ground_m(tx, ty)),
+                rx_m=finite(rx_m),
                 first_hit=None,
             )
             if code == BLOCKED:
@@ -184,8 +193,8 @@ class Visibility:
                     y=py,
                     class_id=int(self.mask[py, px]),
                     t=t,
-                    ground_m=g.ground_m(px, py),
-                    height_agl_m=g.z[py, px],
+                    ground_m=finite(g.ground_m(px, py)),
+                    height_agl_m=finite(g.z[py, px]),
                     surface_m=g.surface[py, px],
                     ray_m=tx_m + t * (rx_m - tx_m),
                 )

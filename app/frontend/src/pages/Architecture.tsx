@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Card, PageTitle } from "../components/UI";
 import { MapView } from "../components/MapView";
 const diagrams = [
-  ["architecture", "VGG16-BN U-Net"],
+  ["architecture", "Model architecture"],
   ["workflow", "Segmentation workflow"],
   ["toolchain", "Development toolchain"],
 ];

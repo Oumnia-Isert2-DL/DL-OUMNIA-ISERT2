@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 test("nine local pages and real upload through export", async ({
@@ -586,7 +587,7 @@ test("nine local pages and real upload through export", async ({
   await expect(diagonal).toHaveText(counts[0].toLocaleString("en-US"));
   await nav("Architecture");
   for (const [name, slug] of [
-    ["VGG16-BN U-Net", "architecture"],
+    ["Model architecture", "architecture"],
     ["Segmentation workflow", "workflow"],
     ["Development toolchain", "toolchain"],
   ]) {
@@ -610,8 +611,17 @@ test("nine local pages and real upload through export", async ({
     await page.getByRole("link", { name: "Download SVG" }).click();
     expect((await download).suggestedFilename()).toMatch(/\.svg$/);
     if (slug !== "toolchain") {
-      const xml = await request.get("/api/diagrams/" + slug + "/xml");
-      expect(await xml.text()).toContain("<mxGraphModel");
+      const source =
+        slug === "architecture"
+          ? "VGGNET Architecture.xml"
+          : "Segmentation_Workflow.drawio.xml";
+      const pending = page.waitForEvent("download");
+      await page.getByRole("link", { name: "Original XML" }).click();
+      const xml = await pending;
+      expect(xml.suggestedFilename()).toBe(source);
+      expect(readFileSync(await xml.path())).toEqual(
+        readFileSync(resolve("../../docs/diagrams", source)),
+      );
     }
     await shot(slug);
   }

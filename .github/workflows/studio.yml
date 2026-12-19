@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'docs/diagrams/**'
       - 'Dockerfile'
       - 'compose.yaml'
       - '.dockerignore'
@@ -27,12 +28,14 @@ jobs:
       - name: Materialize only the released V2.1 checkpoint
         run: git lfs pull --include="models/releases/v2.1/best.pt" --exclude=""
       - name: Build and start the CPU service
-        run: docker compose up --build --detach --wait --wait-timeout 150
+        run: |
+          docker compose build --no-cache
+          docker compose up --no-build --detach --wait --wait-timeout 150
       - name: Verify upload, model fingerprint, inference and planning
         run: python3 app/tests/container_smoke.py
       - name: Report size and resource use
         run: |
-          docker image inspect planning-studio:3.0.1 --format 'Image bytes {{.Size}}'
+          docker image inspect planning-studio:3.0.2 --format 'Image bytes {{.Size}}'
           docker compose ps
           docker stats --no-stream --format 'Memory {{.MemUsage}} CPU {{.CPUPerc}}' "$(docker compose ps -q studio)"
           docker compose exec -T studio cat /sys/fs/cgroup/memory.peak

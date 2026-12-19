@@ -21,8 +21,16 @@ def api(path, body=None):
 def main():
     assert b"5G Planning Studio" in get("/")
     assert api("science")["epochs"] == 40
-    for name in ("architecture", "workflow"):
-        assert b"mxGraphModel" in get("/api/diagrams/" + name + "/xml")
+    for name, source in (
+        ("architecture", "VGGNET Architecture.xml"),
+        ("workflow", "Segmentation_Workflow.drawio.xml"),
+    ):
+        base = "/api/diagrams/" + name + "/"
+        svg = Path(f"app/assets/{name}.svg").read_bytes()
+        xml = (Path("docs/diagrams") / source).read_bytes()
+        assert b"mxGraphModel" in xml and b"<svg" in svg
+        assert get(base + "svg") == get(base + "svg?download=true") == svg
+        assert get(base + "xml") == get(base + "xml?download=true") == xml
     assert api("active") is None, "Use a fresh, disposable container"
     scene = api("scenes?filename=demo.png", Path("app/assets/demo.png").read_bytes())
     path = "scenes/" + scene["id"]
@@ -48,13 +56,16 @@ def main():
         "height" if scene["reference_available"] else "2d"
     )
     rays = api(path + f"/los/json?x={site['x']}&y={site['y']}")
+    assert survey["method"] == "studio-paved-otsu-roof-profiles"
+    assert rays["geometry"] == placement["geometry"]
+    assert rays["geometry"]["method"] == "studio-supercover-host-relaxed"
     assert rays["rays"] > 0 and rays["radius"] == 725
     assert raw == get("/api/" + path + "/exports/raw")
     health = api("health")
     assert (
         health["available"]
         and health["model_loads"] == 1
-        and health["app_version"] == "V3.0.1"
+        and health["app_version"] == "V3.0.2"
     )
     print(
         health,

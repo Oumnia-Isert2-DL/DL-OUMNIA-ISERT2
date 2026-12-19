@@ -1,6 +1,8 @@
-# 5G Planning Studio V3.0.1 — Final Release
+# 5G Planning Studio V3.0.2 — Final Release
 
 Studio runs segmentation Model V2.1 locally. The eight services reuse a single native prediction. [Screenshots and checks](VERIFICATION.md)
+
+The [geospatial evaluation](GEOSPATIAL.md) explains why Studio retains its relative shadow survey and shared visibility engine. No additional packages or inputs are required. LoS and placement JSON (including ZIP) record `geometry.method` and `geometry.mode`. Height JSON records `method`.
 
 ## Docker deployment
 
@@ -189,7 +191,7 @@ Epoch 23 is the selected checkpoint. Original observations end at 34, epoch 35 i
 
 ## Original diagrams
 
-The network and presentation workflow tabs read the two original Draw.io XML files. The bundled SVGs were rendered by decoding the original mxGraph model with the official diagrams.net viewer, preserving labels, edges and layout. An additional tab displays the original published VS Code/GitHub/Colab toolchain SVG. The archive has no editable XML for this third diagram. The app serves all three offline. [Architecture XML](../docs/diagrams/VGGNET%20Architecture.xml) · [Workflow XML](../docs/diagrams/workflow_pipeline_5g.drawio.xml) · [Toolchain SVG](../docs/diagrams/workflow-preview.svg)
+The Model architecture and Segmentation workflow tabs read the two original Draw.io XML files. The bundled SVGs were rendered by decoding the original mxGraph model with the official diagrams.net viewer, preserving labels, edges and layout. An additional tab displays the original published VS Code/GitHub/Colab toolchain SVG. The archive has no editable XML for this third diagram. The app serves all three offline. [Architecture XML](../docs/diagrams/VGGNET%20Architecture.xml) · [Workflow XML](../docs/diagrams/Segmentation_Workflow.drawio.xml) · [Toolchain SVG](../docs/diagrams/workflow-preview.svg)
 
 To reproduce the two renderings with an existing official viewer bundle and Edge, run `node app/frontend/render-diagrams.cjs C:/path/to/viewer-static.min.js`. The bundle used here had SHA-256 `fa771ed674e879aaea50a9fe3fb5133c1be084c3943e8186313d28734b84ddce`. The offline viewer serves the generated SVGs directly and offers both source and rendered downloads.
 

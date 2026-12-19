@@ -41,7 +41,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="3.0.1",
+    version="3.0.2",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -104,7 +104,7 @@ def diagram(
 ):
     originals = {
         "architecture": "VGGNET Architecture.xml",
-        "workflow": "workflow_pipeline_5g.drawio.xml",
+        "workflow": "Segmentation_Workflow.drawio.xml",
         "toolchain": "workflow-preview.svg",
     }
     if name == "toolchain" and fmt == "xml":
@@ -296,14 +296,6 @@ def line_of_sight(
                 > los.MAX_VISITS
             ):
                 step *= 2
-        if (
-            geometry is not None
-            and 0 <= y < studio.ids.shape[0]
-            and 0 <= x < studio.ids.shape[1]
-            and geometry.mask[y, x] == 0
-            and np.isnan(geometry.surface[y, x])
-        ):
-            geometry = None
         mask = (
             geometry.mask
             if geometry

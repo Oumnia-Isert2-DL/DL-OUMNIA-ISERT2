@@ -156,7 +156,7 @@ function App() {
             <b>{page}</b>
           </div>
           <div className="header-meta">
-            <span>App {health?.app_version ?? "V3.0.1"}</span>
+            <span>App {health?.app_version ?? "V3.0.2"}</span>
             <i />
             <span className="model-tag">
               <Activity size={13} /> Model {health?.model ?? "V2.1"}

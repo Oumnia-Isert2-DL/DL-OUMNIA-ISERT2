@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0.1 — Final Release
+# 5G Planning Studio V3.0.2 — Final Release
 
 **Aerial image segmentation for 5G network planning**
 
@@ -8,7 +8,9 @@ This project classifies aerial RGB imagery into buildings, vegetation and paved 
 
 ![Project workflow from development through training, evaluation and model release](docs/diagrams/workflow-preview.svg)
 
-[Editable segmentation workflow](docs/diagrams/workflow_pipeline_5g.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
+[Editable segmentation workflow](docs/diagrams/Segmentation_Workflow.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
+
+[V3.0.2 engine evaluation](app/GEOSPATIAL.md) · [Studio verification](app/VERIFICATION.md)
 
 ## Start Studio with Docker
 
