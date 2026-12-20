@@ -1,0 +1,4 @@
+services:
+  studio:
+    volumes: !override
+      - ./app/reference:/studio/app/.cache:ro
