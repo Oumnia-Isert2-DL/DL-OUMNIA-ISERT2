@@ -53,8 +53,12 @@ def main():
     placement = api(path + "/placement/json")
     site = placement["recommendation"]
     assert site and placement["geometry"]["mode"] == (
-        "height" if scene["reference_available"] else "2d"
+        "height" if scene["reference_available"] else "assumed"
     )
+    if scene["reference_available"]:
+        assert (site["x"], site["y"]) == (161, 252)
+        assert round(site["los_fraction"] * 100, 2) == 85.07
+        assert round(site["score"], 2) == 77.68
     rays = api(path + f"/los/json?x={site['x']}&y={site['y']}")
     assert survey["method"] == "studio-paved-otsu-roof-profiles"
     assert rays["geometry"] == placement["geometry"]
@@ -65,7 +69,7 @@ def main():
     assert (
         health["available"]
         and health["model_loads"] == 1
-        and health["app_version"] == "V3.0.2"
+        and health["app_version"] == "V3.0.3"
     )
     print(
         health,

@@ -1,4 +1,4 @@
-"""2D and flat-terrain height-aware visibility on the released model's native semantic class IDs."""
+"""2D and height-aware visibility on the released model's native semantic class IDs."""
 
 import base64
 import csv
@@ -8,6 +8,7 @@ import time
 import zipfile
 
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from app.backend.visibility import (
     BLOCKED,
@@ -15,6 +16,7 @@ from app.backend.visibility import (
     COLORS,
     UNASSESSED,
     Visibility,
+    elevation_columns,
     method,
 )
 
@@ -71,6 +73,7 @@ def inspect_ray(ids, x, y, tx, ty, radius, geometry=None):
         path=path,
         encountered=encountered,
         classification=NAMES[status],
+        geometry=method(geometry),
         target=[tx, ty],
         elevation=audit or None,
     )
@@ -140,9 +143,12 @@ def analyze(ids, x, y, radius, step, geometry=None):
     return display, stats
 
 
-def png(image):
+def png(image, geometry=None):
     stream = io.BytesIO()
-    image.save(stream, "PNG")
+    metadata = PngInfo()
+    if geometry:
+        metadata.add_text("geometry", json.dumps(geometry))
+    image.save(stream, "PNG", pnginfo=metadata)
     return stream.getvalue()
 
 
@@ -155,16 +161,17 @@ def render(ids):
 
 def deliver(ids, stats, original, kind, opacity):
     image = render(ids)
+    geometry = stats["geometry"]
     if kind == "view":
         return {
             **stats,
             "map": "data:image/png;base64,"
-            + base64.b64encode(png(image)).decode("ascii"),
+            + base64.b64encode(png(image, geometry)).decode("ascii"),
         }
 
     def artifact(key):
         if key == "map":
-            return png(image), "png", "image/png"
+            return png(image, geometry), "png", "image/png"
         if key == "overlay":
             with Image.open(io.BytesIO(original)) as rgb:
                 overlay = rgb.convert("RGB")
@@ -173,7 +180,7 @@ def deliver(ids, stats, original, kind, opacity):
                     rgba, mask=rgba.getchannel("A").point(lambda a: round(a * opacity))
                 )
                 return (
-                    png(overlay),
+                    png(overlay, geometry),
                     "png",
                     "image/png",
                 )
@@ -184,6 +191,7 @@ def deliver(ids, stats, original, kind, opacity):
                 "application/json",
             )
         buf = io.StringIO(newline="")
+        fields = elevation_columns(geometry)
         writer = csv.writer(buf)
         writer.writerow(
             [
@@ -196,6 +204,7 @@ def deliver(ids, stats, original, kind, opacity):
                 "sampling_px",
                 "evaluated_pixels",
                 "unevaluated_pixels",
+                *fields,
             ]
         )
         for c in stats["classes"]:
@@ -209,6 +218,7 @@ def deliver(ids, stats, original, kind, opacity):
                     stats["step"],
                     stats["evaluated"],
                     stats["unevaluated"],
+                    *fields.values(),
                 ]
             )
         return buf.getvalue().encode(), "csv", "text/csv"

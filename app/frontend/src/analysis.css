@@ -671,6 +671,9 @@
   grid-template-columns: 1fr;
   margin: 1rem 0;
 }
+.vertical-settings input[aria-invalid="true"] {
+  border-color: #efa35d;
+}
 .geometry-summary {
   display: flex;
   gap: 0.5rem 1.25rem;

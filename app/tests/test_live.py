@@ -39,6 +39,74 @@ def raster(raw):
         return np.array(im)
 
 
+def check_assumed_upload(path, ids):
+    """Independent endpoint changes on a segmented 301 x 187 RGB crop."""
+    assert ids[51, 176] == 0 and ids[13, 11] == 2
+    observer = "x=176&y=51"
+    positions = []
+    for mount, receiver, expected in [(10, 1.5, 2), (30, 1.5, 0), (10, 10, 0)]:
+        settings = f"mode=assumed&building_height=12&mount={mount}&receiver={receiver}"
+        params = f"{settings}&{observer}"
+        inspected = js(path + f"/los/ray?{params}&tx=11&ty=13")
+        geometry = inspected["geometry"]
+        assert geometry["source"] == geometry["elevation_basis"] == "assumed"
+        assert geometry["building_height"] == 12 and geometry["vegetation_height"] == 0
+        assert "sha256" not in geometry and "reference" not in geometry
+        elevation = inspected["elevation"]
+        assert elevation["tx_m"] == 12 + mount and elevation["rx_m"] == receiver
+        assert inspected["classification"] == ("Obstructed" if expected else "Clear")
+        hit = elevation["first_hit"]
+        if expected:
+            assert hit["surface_m"] == 12 and hit["class_id"] == 0
+            assert hit["ray_m"] == pytest.approx(
+                (1 - hit["t"]) * (12 + mount) + hit["t"] * receiver
+            )
+        else:
+            assert hit is None
+        with zipfile.ZipFile(io.BytesIO(call(path + "/los/zip?" + params))) as z:
+            assert json.loads(z.read("statistics.json"))["geometry"] == geometry
+            assert raster(z.read("map.png"))[13, 11] == expected
+            for name in ("map.png", "overlay.png"):
+                with Image.open(io.BytesIO(z.read(name))) as png:
+                    assert json.loads(png.info["geometry"]) == geometry
+            row = next(csv.DictReader(io.StringIO(z.read("statistics.csv").decode())))
+            assert row["elevation_basis"] == "assumed"
+            assert float(row["receiver_m"]) == receiver
+        with zipfile.ZipFile(
+            io.BytesIO(call(path + "/placement/zip?" + settings))
+        ) as z:
+            meta = json.loads(z.read("antenna-placement.json"))
+            assert meta["geometry"] == geometry
+            site = meta["recommendation"]
+            x, y = site["x"], site["y"]
+            positions.append((x, y))
+            row = next(
+                csv.DictReader(io.StringIO(z.read("antenna-placement.csv").decode()))
+            )
+            assert row["elevation_basis"] == "assumed"
+            assert float(row["mount_m"]) == mount
+            assert float(row["assumed_building_height_m"]) == 12
+            binary = z.read("rooftop-los.png")
+            assert binary == call(path + f"/los/map?{settings}&x={x}&y={y}")
+            for name in ("antenna-placement.png", "rooftop-los.png"):
+                with Image.open(io.BytesIO(z.read(name))) as png:
+                    assert json.loads(png.info["geometry"]) == geometry
+    assert positions[1] != positions[0] and positions[2] != positions[0]
+    # Returning to 2D must clear all metric information.
+    flat = js(path + f"/los/ray?{observer}&tx=11&ty=13&mode=2d")
+    assert flat["elevation"] is None and flat["geometry"]["mode"] == "2d"
+    invalid = [
+        f"{field}={value}"
+        for field in ("mount", "receiver", "building_height")
+        for value in ("", "abc", "-1", "0", "1001", "nan", "inf", "-inf")
+    ]
+    for endpoint in ("/placement/json?", f"/los/json?{observer}&"):
+        for bad in [*invalid, "mode=2d&building_height=12"]:
+            with pytest.raises(urllib.error.HTTPError) as error:
+                call(path + endpoint + bad)
+            assert error.value.code == 422
+
+
 def test_science_and_demo():
     assert js("health")["available"] and js("health")["model_loads"] == 1
     science = js("science")
@@ -144,6 +212,10 @@ def test_live_upload_to_all_exports(size):
         assert flat["suppressed_pixels"] <= placement["suppressed_pixels"]
         if scene["reference_available"]:
             assert placement["geometry"]["source"] == "reference"
+            assert placement["geometry"]["elevation_basis"] == "measured"
+            with pytest.raises(urllib.error.HTTPError) as error:
+                call(path + "/placement/json?mode=assumed&building_height=12")
+            assert error.value.code == 422
             assert placement["comparison_2d"] == flat["recommendation"]
             assert site["unassessed_rays"] == 0
             assert site["clear_rays"] + site["obstructed_rays"] == site["total_rays"]
@@ -170,6 +242,7 @@ def test_live_upload_to_all_exports(size):
                     )
                 )
                 assert int(row["clear_rays"]) == site["clear_rays"]
+                assert row["elevation_basis"] == "measured"
                 assert (
                     json.loads(exported.read("antenna-placement.json"))[
                         "recommendation"
@@ -196,14 +269,21 @@ def test_live_upload_to_all_exports(size):
                     56.44 + (ray["elevation"]["rx_m"] - 56.44) * hit["t"]
                 )
         else:
-            assert placement["fallback_reason"] and flat["recommendation"] == site
+            assert placement["geometry"]["mode"] == "assumed"
+            assert placement["comparison_2d"] == flat["recommendation"]
         with pytest.raises(urllib.error.HTTPError) as removed:
             call(path + "/placement/json?mode=scenario&building=10")
         assert removed.value.code == 422
         assert np.all(ids[y - 8 : y + 9, x - 8 : x + 9] == 0)
         assert call(path + "/exports/raw") == artifacts["raw"]
     elif size == (301, 187):
-        assert placement["fallback_reason"] and placement["geometry"]["mode"] == "2d"
+        assert placement["geometry"]["mode"] == "assumed"
+        assert placement["geometry"]["building_height"] == 10
+        assert placement["geometry"]["mount"] == 10
+        assert placement["geometry"]["receiver"] == 1.5
+        assert js(path + "/los/json?x=176&y=51")["geometry"] == placement["geometry"]
+        check_assumed_upload(path, ids)
+        assert call(path + "/exports/raw") == artifacts["raw"]
     elif size == (61, 49):
         assert site is None and placement["message"]
     assert js(path)["result"] == result

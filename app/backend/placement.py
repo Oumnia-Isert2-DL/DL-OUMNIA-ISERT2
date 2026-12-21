@@ -13,7 +13,14 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from app.backend import density, los
-from app.backend.visibility import BLOCKED, CLEAR, UNASSESSED, Visibility, method
+from app.backend.visibility import (
+    BLOCKED,
+    CLEAR,
+    UNASSESSED,
+    Visibility,
+    elevation_columns,
+    method,
+)
 
 WEIGHTS = (1.0, 0.4, 0.0)
 CONNECTED = np.ones((3, 3), bool)
@@ -252,9 +259,9 @@ def visibility_map(engine, site):
     radius = math.ceil(math.hypot(*engine.mask.shape))
     samples = engine.image(x, y, radius, outdoor=True)
     out = engine.display(samples, x, y, radius, outdoor=True)
-    return "data:image/png;base64," + base64.b64encode(los.png(los.render(out))).decode(
-        "ascii"
-    )
+    return "data:image/png;base64," + base64.b64encode(
+        los.png(los.render(out), method(engine.geometry))
+    ).decode("ascii")
 
 
 def evaluate(ids, geometry=None):
@@ -337,10 +344,11 @@ def export(result, original, kind):
             ).encode(), "application/json"
         if key == "csv":
             buf = io.StringIO(newline="")
-            writer = csv.DictWriter(buf, fieldnames=FIELDS)
+            fields = elevation_columns(result["geometry"])
+            writer = csv.DictWriter(buf, fieldnames=(*FIELDS, *fields))
             writer.writeheader()
             if site:
-                writer.writerow(site)
+                writer.writerow({**site, **fields})
             return buf.getvalue().encode(), "text/csv"
         with Image.open(io.BytesIO(original)) as source:
             image = source.convert("RGB")
@@ -360,7 +368,7 @@ def export(result, original, kind):
                 width=max(1, size // 6),
             )
             draw.text((x, y), "A", anchor="mm", fill="white", font_size=size)
-        return los.png(image), "image/png"
+        return los.png(image, result["geometry"]), "image/png"
 
     if kind != "zip":
         return artifact(kind)

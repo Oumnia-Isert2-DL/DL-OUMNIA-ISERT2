@@ -11,7 +11,6 @@ type Analysis = {
   step: number;
   display_stride: number;
   rays: number;
-  geometry: { mode: string };
   obstructed_fraction: number | null;
   clear_fraction: number | null;
   map: string;
@@ -36,8 +35,7 @@ type Ray = {
 const legend = ["Clear", "Obstructed"];
 const colors = ["#2ba970", "#d74c4e"];
 export function Los({ state }: { state: Status | null }) {
-  const vertical = !!state?.image.reference_available;
-  const { query, valid } = useGeometry();
+  const { query } = useGeometry();
   return (
     <>
       <PageTitle
@@ -55,14 +53,8 @@ export function Los({ state }: { state: Status | null }) {
       />
       {state?.result && state.stage === "complete" ? (
         <>
-          <GeometryControls reference={vertical} />
-          {(!vertical || valid) && (
-            <Workspace
-              key={state.image.id + (vertical ? query : "")}
-              state={state}
-              geometry={vertical ? query : ""}
-            />
-          )}
+          <GeometryControls />
+          <Workspace state={state} geometry={query} />
         </>
       ) : (
         <div className="density-empty">
@@ -79,8 +71,9 @@ export function Los({ state }: { state: Status | null }) {
 function Workspace({ state, geometry }: { state: Status; geometry: string }) {
   const { image: im } = state,
     base = sceneURL(im.id);
-  const [result, R] = useState<Analysis | null>(null),
-    [ray, P] = useState<Ray | null>(null),
+  const [analysis, R] = useState<Analysis | null>(null),
+    [inspection, P] = useState<Ray | null>(null),
+    [usedGeometry, setUsedGeometry] = useState(""),
     [origin, O] = useState<Point | null>(null),
     [opacity, A] = useState(0.65),
     [layer, L] = useState("Semantic mask"),
@@ -88,10 +81,14 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
     [busy, B] = useState(false),
     [error, E] = useState(""),
     [resetKey, K] = useState(0);
+  // Keep the selected endpoints while editing, but never mix old results
+  // or export links with a different set of heights.
+  const result = geometry === usedGeometry ? analysis : null;
+  const ray = result ? inspection : null;
   const query = (p: Point) =>
     new URLSearchParams({ x: String(p[0]), y: String(p[1]) }).toString() +
     "&" +
-    (geometry || "mode=auto");
+    geometry;
   async function fetchData<T>(kind: string, params: string): Promise<T> {
     const response = await fetch(base + "/los/" + kind + "?" + params);
     const body = await response.json();
@@ -103,16 +100,23 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
       );
     return body;
   }
-  async function run(p: Point) {
-    if (busy) return;
+  const inspect = (observer: Point, target: Point) =>
+    fetchData<Ray>(
+      "ray",
+      query(observer) + "&tx=" + target[0] + "&ty=" + target[1],
+    );
+  async function run(p: Point, target?: Point) {
+    if (busy || !geometry) return;
     B(true);
     E("");
     P(null);
     R(null);
-    O(null);
     try {
       const a = await fetchData<Analysis>("view", query(p));
+      const updated = target ? await inspect(p, target) : null;
+      setUsedGeometry(geometry);
       R(a);
+      P(updated);
       O(p);
       L("LoS overlay");
       T("Inspect target");
@@ -125,7 +129,8 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
   }
   async function pick(x: number, y: number) {
     const p: Point = [Math.floor(x), Math.floor(y)];
-    if (busy || x < 0 || y < 0 || x >= im.width || y >= im.height) return;
+    if (busy || !geometry || x < 0 || y < 0 || x >= im.width || y >= im.height)
+      return;
     if (tool === "Place observer" || !result) {
       await run(p);
       return;
@@ -134,12 +139,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
     E("");
     P(null);
     try {
-      P(
-        await fetchData<Ray>(
-          "ray",
-          query(result.observer) + "&tx=" + p[0] + "&ty=" + p[1],
-        ),
-      );
+      P(await inspect(result.observer, p));
     } catch (e) {
       E((e as Error).message);
     } finally {
@@ -178,8 +178,8 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           </select>
         </label>
         <button
-          disabled={busy || !origin}
-          onClick={() => origin && run(origin)}
+          disabled={busy || !origin || !geometry}
+          onClick={() => origin && run(origin, inspection?.target)}
         >
           Recalculate
         </button>
@@ -187,6 +187,11 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           Reset analysis
         </button>
       </div>
+      {geometry && analysis && !result && (
+        <p role="status" className="height-note">
+          Heights changed. Recalculate to update the map and selected ray.
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -195,7 +200,11 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
       <div className="geo-layout">
         <Card
           title="Visibility map"
-          detail={busy ? "Tracing rays…" : undefined}
+          detail={
+            busy
+              ? "Tracing rays…"
+              : "Geometric visibility only · RF coverage unverified"
+          }
           tools={
             <div className="links">
               {["Place observer", "Inspect target"].map((t) => (
@@ -352,9 +361,8 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
                     ? "unknown height above ground"
                     : ray.elevation.first_hit.height_agl_m.toFixed(2) +
                       " m above ground"}{" "}
-                  · Surface{" "}
-                  {ray.elevation.first_hit.surface_m.toFixed(2)} m · Ray{" "}
-                  {ray.elevation.first_hit.ray_m.toFixed(2)} m
+                  · Surface {ray.elevation.first_hit.surface_m.toFixed(2)} m ·
+                  Ray {ray.elevation.first_hit.ray_m.toFixed(2)} m
                 </p>
               )}
               <p>Exact ray to ({ray.target.join(", ")})</p>

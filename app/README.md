@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0.2 — Final Release
+# 5G Planning Studio V3.0.3 — Final Release
 
 Studio runs segmentation Model V2.1 locally. The eight services reuse a single native prediction. [Screenshots and checks](VERIFICATION.md)
 
@@ -20,7 +20,7 @@ For an existing checkout use `git lfs pull --include="models/releases/v2.1/best.
 
 Open [Studio](http://localhost:8769) after startup. Check [health](http://localhost:8769/api/health) for `available=true`, CPU and one model load. Use `docker compose ps` to inspect health and `docker compose down` to stop. Set `STUDIO_PORT` to change the loopback port. The service listens on 0.0.0.0:8769 inside its container. The Node stage builds the UI and the Python stage verifies the 74,313,813-byte checkpoint against the pinned SHA-256. Startup checks the model, selected epoch and manifest again. The container uses a non-root UID, read-only root filesystem, temporary memory-backed /tmp and in-memory scenes. Downloads go to the browser. Rebuilding never requires the training dataset.
 
-**Optional elevations.** Prepare the verified file using [the importer](#automatic-placement-and-verified-elevation). Set `STUDIO_ELEVATION_DIR` to the absolute directory containing only `potsdam-6_10-elevation.bin` before starting Compose. For example in PowerShell use `$env:STUDIO_ELEVATION_DIR = (Resolve-Path app/.cache).Path`. Compose mounts the directory read-only at `/studio/app/.cache`. Without this variable the bundled assets directory is mounted read-only and has no elevation file. The default is therefore 2D. Recreate the container after changing this setting. Elevation data stays outside the build context.
+**Reference elevations.** The published `compose.override.yaml` mounts `app/reference` read-only at `/studio/app/.cache`. Run standard `docker compose` commands from the repository root to include this override. The bundled elevation crop applies only to the exact Potsdam demo. Other uploads use assumed heights automatically.
 
 For a disposable smoke test use `docker compose up --build -d --wait`, then `python app/tests/container_smoke.py` on the host from the repository root. This uploads the demo into an empty instance and checks CPU inference, exports, diagrams and placement. The [container workflow](../.github/workflows/studio.yml) repeats it on Ubuntu and records size, memory and health.
 
@@ -116,9 +116,9 @@ The inlier median is a **length in pixels**. The relative index is 100 × length
 
 ## Automatic placement and verified elevation
 
-Both viewers automatically select verified reference geometry on an exact RGB match with a valid local elevation pair. Otherwise they label the analysis **2D fallback**. The relative shadow survey never enters the ray tracer.
+**Automatic** selects verified elevations on an exact RGB match with a valid local elevation pair. Other images use **Assumed heights**. Neither mode depends on the relative shadow survey. Docker includes the reference mount. For native Windows use, copy the bundled file once with `New-Item -ItemType Directory -Force app/.cache | Out-Null` followed by `Copy-Item app/reference/potsdam-6_10-elevation.bin app/.cache/` before opening the demo.
 
-On another machine, obtain the official [ISPRS Potsdam archive](https://isprs.org/resources/datasets/benchmarks/UrbanSemLab/default.aspx) and extract the two files below from `1_DSM_normalisation.zip`. Follow the dataset terms. Run the one-time importer from the repository root, substituting your extracted folder. Only the importer requires laspy and lazrs. The application stays offline.
+To regenerate the reference from its source files, obtain the official [ISPRS Potsdam archive](https://isprs.org/resources/datasets/benchmarks/UrbanSemLab/default.aspx) and extract the two files below from `1_DSM_normalisation.zip`. Follow the dataset terms. Only the optional importer requires laspy and lazrs.
 
 ```powershell
 .\.venv\Scripts\python -m pip install laspy lazrs
@@ -130,15 +130,21 @@ The importer checks both source hashes, every crop coordinate against the RGB wo
 
 ## Height-aware geometry
 
-**Advanced Settings** is collapsed by default when metric data is available. The two viewers share the mount (10 m above the local roof or ground) and receiver (1.5 m above ground). Both APIs accept `mount` and `receiver` in metres. The default is `mode=auto`. API clients can request `mode=2d` for a footprint comparison.
+Open **Advanced Settings** on either page to change the shared analysis mode, mount (10 m above the local roof or ground) and receiver (1.5 m above target ground). The panel starts collapsed. After editing, **Recalculate** updates the LoS map and selected ray. **Run placement** searches the eligible roofs again using the active segmentation.
+
+- **Verified elevations** use the aligned reference for the matching image.
+- **Assumed heights** set ground to zero and assign one editable height (default 10 m) to the filtered building footprints. Paving, suppressed vehicles and vegetation have zero height. Trees may block real paths even when the scenario shows clear. The mount is a separate modelling input. A 10 m building with a 5 m mount places the transmitter at 15 m.
+- **2D** checks subsequent building footprints without using heights.
+
+Both APIs default to `mode=auto`. Use `mode=assumed` on an unmatched upload or `mode=2d` for comparison. Heights (`mount`, `receiver`, and `building_height` for assumed scenarios) must be finite, greater than zero and at most 1,000 m. JSON and PNG metadata identify the resolved geometry. Height-aware CSV exports include the elevation basis and input heights. ZIP contains the corresponding files.
 
 In reference mode ground is DSM minus nDSM. To reduce isolated terrain artifacts at receivers, values differing by more than 0.5 m from the local 21 × 21 median use that median. Obstacle comparisons retain the original DSM. The transmitter is the surface elevation at the rooftop plus mount, or local ground plus mount for a paved observer. The receiver is local ground at the target plus receiver height. Each filtered building or vegetation pixel uses its own DSM surface. Paving is excluded from obstacle intersections. The reference is an automatically generated surface estimate, subject to ground-filtering, JPEG and class-boundary errors.
 
-The horizontal projection of a touched pixel center onto the ray gives fractional progress t. **Zray = Ztx + t × (Zrx − Ztx)**. After the initial host segment, a building or vegetation surface blocks only when it reaches or exceeds the ray. Inspect a target for Tx, Rx, first intersection coordinates, obstacle class and elevation. Missing roof data triggers a labeled **2D fallback**. The fallback checks subsequent building footprints only. It cannot establish vegetation intersections.
+The horizontal projection of a touched pixel center onto the ray gives fractional progress t. **Ztx = Zbase + mount**, **Zrx = Zground(target) + receiver**, and **Zray = (1 − t) × Ztx + t × Zrx**. After the initial host segment, a building or vegetation surface blocks only when it reaches or exceeds the ray. Inspect a target for Tx, Rx, first intersection coordinates and elevation. A placement search with entirely unassessable elevations can fall back to explicitly labeled 2D.
 
 ## Probable LoS
 
-Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a roof or paved pixel, then click a target to inspect its exact ray and the classes encountered. Choose **Place observer** to move it. **Recalculate** reuses your observer. Replacing the image invalidates the previous scene ID.
+Choose **Line of Sight** from Home, Segmentation or Obstacle Density. Click a roof or paved pixel, then click a target to inspect its exact ray and the classes encountered. Choose **Place observer** to move it. **Recalculate** reuses the observer and inspected target. Replacing the image invalidates the previous scene ID.
 
 | GET route relative to /api/scenes/{id} | Output |
 | --- | --- |
@@ -181,7 +187,7 @@ The fixed radius **R = √(W² + H²)** covers the full image. A single uniform 
 
 **Maps and exports.** Both indexed maps have two visible values, green (0) for clear and red (2) for obstructed. Index 3 is transparent. A road target may be red if another object blocks the path. Color area and sampled percentages can differ. Placement PNG combines RGB, the overlay and a single pin. CSV and JSON record the site's ray counts, fractions and score. ZIP includes the native indexed map. [Numerical and browser checks](VERIFICATION.md)
 
-Both modes estimate geometric rooftop suitability. Physical separation, installation feasibility and RF coverage require independent verification.
+All modes estimate geometric rooftop suitability. Physical separation, installation feasibility and RF coverage require independent verification.
 
 ## Analytics
 

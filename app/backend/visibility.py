@@ -48,6 +48,36 @@ def roof_support(mask, surface, ground, gsd):
     return regions, support, profile
 
 
+class AssumedGeometry:
+    """Scenario inputs only. No reference elevation or shadow estimates."""
+
+    def __init__(self, mask, building_height, mount, receiver):
+        self.mask = mask
+        self.gsd = None
+        self.mount = mount
+        self.receiver = receiver
+        self.ground = np.zeros(mask.shape, dtype=np.float64)
+        self.surface = np.where(mask == 0, building_height, 0.0)
+        self.z = self.surface
+        self.settings = dict(
+            mode="assumed",
+            source="assumed",
+            terrain="Flat ground at 0 m",
+            building_height=building_height,
+            vegetation_height=0.0,
+            mount=mount,
+            receiver=receiver,
+        )
+
+    def ground_m(self, x, y):
+        return 0.0
+
+
+@njit(cache=True, inline="always")
+def ray_height(z_tx, z_rx, t):
+    return (1.0 - t) * z_tx + t * z_rx
+
+
 @njit(cache=True)
 def trace(data, x, y, tx, ty):
     """Supercover ray. Return a binary decision or no assessment, plus first hit."""
@@ -61,7 +91,8 @@ def trace(data, x, y, tx, ty):
     d2 = dx * dx + dy * dy
     if d2 == 0:
         return CLEAR, -1, -1
-    slope = (ground[ty, tx] + receiver - start - mount) / d2
+    z_tx = start + mount
+    z_rx = ground[ty, tx] + receiver
     ax, ay = abs(dx), abs(dy)
     sx, sy = (1 if dx > 0 else -1), (1 if dy > 0 else -1)
     ix = iy = 0
@@ -110,7 +141,7 @@ def trace(data, x, y, tx, ty):
                 unknown = True
                 continue
             along = (px - x) * dx + (py - y) * dy
-            if height >= start + mount + slope * along:
+            if height >= ray_height(z_tx, z_rx, along / d2):
                 return BLOCKED, px, py
         if decision <= 0:
             ix += 1
@@ -137,15 +168,36 @@ def raster(data, x, y, radius, step, outdoor):
 def method(geometry):
     """Identify the shared ranking, map and exact-inspection algorithm in exports."""
     settings = geometry.settings if geometry else {"mode": "2d"}
-    return {**settings, "method": "studio-supercover-host-relaxed"}
+    basis = {"height": "measured", "assumed": "assumed", "2d": "2d"}
+    return {
+        **settings,
+        "elevation_basis": basis[settings["mode"]],
+        "method": "studio-supercover-host-relaxed",
+    }
+
+
+def elevation_columns(settings):
+    """Keep the legacy footprint CSV and include inputs for either elevation mode."""
+    if settings["mode"] == "2d":
+        return {}
+    return dict(
+        elevation_basis=settings["elevation_basis"],
+        mount_m=settings["mount"],
+        receiver_m=settings["receiver"],
+        assumed_building_height_m=settings.get("building_height"),
+        assumed_vegetation_height_m=settings.get("vegetation_height"),
+    )
 
 
 class Visibility:
     def __init__(self, mask, geometry=None):
         self.mask = mask
         self.geometry = geometry
-        zeros = np.zeros(mask.shape, dtype=np.float64)
-        surface = np.asarray(geometry.surface) if geometry else zeros
+        surface = (
+            np.asarray(geometry.surface)
+            if geometry
+            else np.zeros(mask.shape, dtype=np.float64)
+        )
         ground = (
             np.asarray(geometry.ground)
             if geometry and geometry.ground is not None
@@ -160,7 +212,7 @@ class Visibility:
             core,
             profile,
             surface,
-            ground if ground is not None else zeros,
+            ground if ground is not None else surface,
             float(geometry.mount) if geometry else 0.0,
             float(geometry.receiver) if geometry else 0.0,
             geometry is not None,
@@ -170,6 +222,7 @@ class Visibility:
         code, px, py = trace(self.data, int(x), int(y), int(tx), int(ty))
         g = self.geometry
         if audit is not None and g:
+
             def finite(value):
                 return value if math.isfinite(value) else None
 
@@ -196,7 +249,7 @@ class Visibility:
                     ground_m=finite(g.ground_m(px, py)),
                     height_agl_m=finite(g.z[py, px]),
                     surface_m=g.surface[py, px],
-                    ray_m=tx_m + t * (rx_m - tx_m),
+                    ray_m=ray_height(tx_m, rx_m, t),
                 )
         return code
 

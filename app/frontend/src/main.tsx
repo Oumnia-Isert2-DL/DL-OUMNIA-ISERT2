@@ -156,7 +156,7 @@ function App() {
             <b>{page}</b>
           </div>
           <div className="header-meta">
-            <span>App {health?.app_version ?? "V3.0.2"}</span>
+            <span>App {health?.app_version ?? "V3.0.3"}</span>
             <i />
             <span className="model-tag">
               <Activity size={13} /> Model {health?.model ?? "V2.1"}
@@ -185,12 +185,18 @@ function App() {
               </div>
               {page === "Dataset" && <Dataset data={data} />}{" "}
               {page === "Obstacle Density" && <Density state={scene} />}
-              <GeometryProvider key={scene?.image.id ?? "empty"}>
+              <GeometryProvider
+                key={scene?.image.id ?? "empty"}
+                reference={!!scene?.image.reference_available}
+              >
                 {page === "Building Height Estimation" && (
                   <Heights state={scene} />
                 )}
                 <div hidden={page !== "Antenna Placement"}>
-                  <Placement state={scene} />
+                  <Placement
+                    state={scene}
+                    active={page === "Antenna Placement"}
+                  />
                 </div>
                 {page === "Line of Sight" && <Los state={scene} />}
               </GeometryProvider>

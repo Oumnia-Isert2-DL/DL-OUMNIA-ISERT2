@@ -29,6 +29,7 @@ from app.backend import density, heights, los, placement
 from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio
 from app.backend.schemas import Export, Health, ImageInfo, Status
 from app.backend.science import Science, science
+from app.backend.visibility import AssumedGeometry
 
 studio = Studio()
 
@@ -41,7 +42,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="3.0.2",
+    version="3.0.3",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -200,20 +201,36 @@ def survey_for(scene):
 
 
 def geometry_inputs(
-    mode: Literal["2d", "height", "auto"] = "auto",
-    mount: float = Query(10, gt=0, le=1000),
-    receiver: float = Query(1.5, gt=0, le=1000),
+    mode: Literal["2d", "height", "auto", "assumed"] = "auto",
+    mount: float = Query(10, gt=0, le=1000, allow_inf_nan=False),
+    receiver: float = Query(1.5, gt=0, le=1000, allow_inf_nan=False),
+    building_height: float | None = Query(None, gt=0, le=1000, allow_inf_nan=False),
 ):
-    return mode, mount, receiver
+    if mode in ("2d", "height") and building_height is not None:
+        raise HTTPException(422, "Building height applies only to assumed elevations.")
+    return mode, mount, receiver, building_height
 
 
 def geometry_for(params):
-    mode, mount, receiver = params
-    if mode == "2d" or studio.reference is None:
+    mode, mount, receiver, building_height = params
+    if mode == "2d":
         return None
-    mask = placement.prepare_roofs(studio.ids)[0]
-    return heights.Geometry(
-        mask, studio.reference, mount, receiver, original=studio.ids
+    if studio.reference is not None:
+        if mode == "assumed" or building_height is not None:
+            raise HTTPException(
+                422, "This image has verified elevations. Use auto or 2D."
+            )
+        mask = placement.prepare_roofs(studio.ids)[0]
+        return heights.Geometry(
+            mask, studio.reference, mount, receiver, original=studio.ids
+        )
+    if mode == "height":  # Legacy request for verified elevations only
+        return None
+    mask = placement.obstruction_mask(
+        studio.ids, placement.prepare_roofs(studio.ids)[0]
+    )
+    return AssumedGeometry(
+        mask, 10 if building_height is None else building_height, mount, receiver
     )
 
 

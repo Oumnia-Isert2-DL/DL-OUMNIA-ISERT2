@@ -7,7 +7,8 @@ import pytest
 from PIL import Image
 from pydantic import ValidationError
 
-from app.backend import density, los
+from app.backend import density, los, placement
+from app.backend.visibility import AssumedGeometry
 
 
 @pytest.mark.parametrize(
@@ -164,3 +165,38 @@ def test_nearest_neighbors_preserve_unknowns_roofs_and_radius(monkeypatch):
     result = np.asarray(Image.open(io.BytesIO(base64.b64decode(png.split(",")[1]))))
     assert np.all(result[mask == 0] == visibility.UNASSESSED)
     assert np.all(result[:8, :] == 0)
+
+
+def test_assumed_roof_ground_and_transient_intersections():
+    ids = np.full((128, 192), 2, np.uint8)
+    ids[10:50, 10:50] = 0
+    ids[10:50, 95:135] = 0
+    ids[76:82, 55:70] = 0  # car-sized prediction surrounded by paving
+    ids[70:92, 110:120] = 1
+    mask = placement.obstruction_mask(ids, placement.prepare_roofs(ids)[0])
+    assert mask[78, 60] == 2 and ids[78, 60] == 0
+
+    def inspect(x, y, building=10, mount=5, receiver=1.5):
+        scenario = AssumedGeometry(mask, building, mount, receiver)
+        ray = los.inspect_ray(mask, x, y, 180, y, 240, scenario)
+        overlay, stats = los.analyze(mask, x, y, 240, 8, scenario)
+        assert los.NAMES[overlay[y, 180]] == ray["classification"]
+        assert stats["geometry"] == ray["geometry"]
+        return ray
+
+    ground = inspect(2, 30, mount=20)
+    assert ground["elevation"]["tx_m"] == 20
+    assert ground["elevation"]["rx_m"] == 1.5
+    assert ground["elevation"]["first_hit"]["x"] == 99
+    assert inspect(2, 30, building=4, mount=20)["classification"] == "Clear"
+    roof = inspect(22, 30)
+    assert roof["elevation"]["tx_m"] == 15
+    assert roof["elevation"]["first_hit"]["x"] == 95
+    assert inspect(22, 30, mount=40)["classification"] == "Clear"
+    assert inspect(22, 30, receiver=12)["classification"] == "Clear"
+    assert inspect(2, 78)["classification"] == "Clear"
+    result = placement.evaluate(ids, AssumedGeometry(mask, 10, 5, 1.5))
+    site = result["recommendation"]
+    assert mask[site["y"], site["x"]] == 0
+    assert result["geometry"]["mode"] == "assumed"
+    assert result["suppressed_pixels"] == 90

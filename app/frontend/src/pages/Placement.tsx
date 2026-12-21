@@ -1,4 +1,8 @@
-import { GeometryControls, useGeometry } from "../components/Geometry";
+import {
+  elevationLabel,
+  GeometryControls,
+  useGeometry,
+} from "../components/Geometry";
 import { useState } from "react";
 import { Download, RadioTower } from "lucide-react";
 import { api, go, sceneURL, type Status } from "../data";
@@ -69,9 +73,14 @@ function AntennaMarker({
   );
 }
 
-export function Placement({ state }: { state: Status | null }) {
-  const vertical = !!state?.image.reference_available;
-  const { query, valid } = useGeometry();
+export function Placement({
+  state,
+  active,
+}: {
+  state: Status | null;
+  active: boolean;
+}) {
+  const { query } = useGeometry();
   return (
     <>
       <PageTitle
@@ -89,14 +98,8 @@ export function Placement({ state }: { state: Status | null }) {
       />
       {state?.stage === "complete" && state.result ? (
         <>
-          <GeometryControls reference={vertical} />
-          {(!vertical || valid) && (
-            <Workspace
-              key={state.image.id + (vertical ? query : "")}
-              state={state}
-              geometry={vertical ? query : ""}
-            />
-          )}
+          {active && <GeometryControls />}
+          <Workspace key={query} state={state} geometry={query} />
         </>
       ) : (
         <div className="density-empty">
@@ -119,8 +122,8 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
     [error, setError] = useState("");
   const [showLos, setLos] = useState(true);
   const site = result?.recommendation;
-  const suffix = "?" + (geometry || "mode=auto");
-  const heightAware = result?.geometry.mode === "height";
+  const suffix = "?" + geometry;
+  const heightAware = result && result.geometry.mode !== "2d";
   async function run() {
     setBusy(true);
     setError("");
@@ -206,7 +209,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
         title="Rooftop recommendation"
         detail="Geometric suitability only · RF coverage unverified"
       >
-        <button className="primary" disabled={busy} onClick={run}>
+        <button className="primary" disabled={busy || !geometry} onClick={run}>
           <RadioTower size={16} />
           {busy ? "Evaluating rooftops…" : "Run placement"}
         </button>
@@ -214,6 +217,9 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           <p role="alert" className="error">
             {error}
           </p>
+        )}
+        {result?.fallback_reason && (
+          <p className="height-note">2D · {result.fallback_reason}</p>
         )}
         {result?.message && <p role="status">{result.message}</p>}
         {site && (
@@ -270,7 +276,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
                         <td>{result.comparison_2d.score.toFixed(2)}</td>
                       </tr>
                       <tr>
-                        <td>Height-aware</td>
+                        <td>{elevationLabel(result.geometry.mode)}</td>
                         <td>{pct(site.los_fraction)}</td>
                         <td>{site.score.toFixed(2)}</td>
                       </tr>
