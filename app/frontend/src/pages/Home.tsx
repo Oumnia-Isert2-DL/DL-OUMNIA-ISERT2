@@ -4,21 +4,17 @@ import {
   Grid2x2,
   ScanEye,
   ChartNoAxesCombined,
-  Database,
   Blocks,
   RadioTower,
-  Building2,
 } from "lucide-react";
 import { go } from "../data";
 const services = [
   ["Apply Segmentation", "Segmentation", ScanLine],
   ["Obstacle Density", "Obstacle Density", Grid2x2],
   ["Line of Sight", "Line of Sight", ScanEye],
-  ["Analytics", "Analytics", ChartNoAxesCombined],
-  ["Dataset", "Dataset", Database],
-  ["Architecture", "Architecture", Blocks],
   ["Antenna Placement", "Antenna Placement", RadioTower],
-  ["Building Height Estimation", "Building Height Estimation", Building2],
+  ["Analytics", "Analytics", ChartNoAxesCombined],
+  ["Architecture", "Architecture", Blocks],
 ] as const;
 export function Home() {
   return (

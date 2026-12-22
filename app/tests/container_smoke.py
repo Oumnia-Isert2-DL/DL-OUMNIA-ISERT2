@@ -48,15 +48,14 @@ def main():
     assert all(row["pixels"] > 0 for row in result["classes"])
     raw = get("/api/" + path + "/exports/raw")
     assert raw.startswith(b"\x89PNG")
-    survey = api(path + "/heights/json")
-    assert survey["unresolved"] + survey["estimated"] > 0
     placement = api(path + "/placement/json")
     site = placement["recommendation"]
     assert site and "score" not in site and site["effective_tx_m"] == 25
     assert placement["geometry"]["method"] == "paved-barycenter"
     assert placement["geometry"]["mode"] == "assumed"
+    assert site["distance_margin_pct"] == 5
+    assert abs(site["effective_radius_px"] - 0.95 * site["d_max_px"]) < 1e-8
     rays = api(path + f"/los/json?x={site['x']}&y={site['y']}")
-    assert survey["method"] == "studio-paved-otsu-roof-profiles"
     assert rays["geometry"]["method"] == "studio-supercover-geometric"
     assert rays["geometry"]["mode"] == "assumed"
     assert rays["geometry"]["building_height"] == 15 and rays["effective_tx_m"] == 25
@@ -68,7 +67,7 @@ def main():
     assert (
         health["available"]
         and health["model_loads"] == 1
-        and health["app_version"] == "V3.0.4"
+        and health["app_version"] == "V3.0.5"
     )
     print(
         health,

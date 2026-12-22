@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0.4 — Final Release
+# 5G Planning Studio V3.0.5
 
 **Aerial image segmentation for 5G network planning**
 
@@ -23,31 +23,30 @@ docker compose up --build
 
 Open [Studio on localhost](http://localhost:8769) and choose **Apply Segmentation → Use demo image → Run segmentation**. A single CPU process serves the compiled UI and model. Uploaded images and predictions stay in memory. [Deployment, model verification and reference elevations](app/README.md#docker-deployment) · [Native Windows setup](app/README.md#first-installation-on-windows)
 
-![Studio home with eight services](app/screenshots/home.png)
+![Studio home with six services](app/screenshots/v305-home.png)
 
 ## What the application does
 
+Studio starts in dark mode. The sun and moon toggle saves the theme in your browser. V3.0.5 retires the standalone shadow-based Building Height Estimation and Dataset pages. The dataset, preparation records and model results remain available in this repository.
+
 | Workspace | Function |
 | --- | --- |
-| [Segmentation](app/screenshots/segmentation.png) | Upload RGB imagery, compare the original with the three-class prediction, inspect class totals and export native masks, overlays and statistics. |
-| [Obstacle Density](app/screenshots/v304-density.png) | Inspect weighted grid cells, partial edges, distribution charts and downloadable spatial summaries. |
-| [Line of Sight](app/screenshots/v304-los.png) | Select an observer, inspect individual rays and identify the first blocking surface using adjustable assumed building, mount and receiver heights. |
-| [Antenna Placement](app/screenshots/v304-placement.png) | Search eligible roof interiors and display the site nearest the paved-area barycenter, estimated obstacle clearance and PNG, CSV, JSON and ZIP exports. |
-| [Building Height Estimation](app/screenshots/synthetic-heights.png) | Automatically associate shadows with roofs, inspect profiles and export relative indices. The linked example is a controlled synthetic scene. |
-| [Dataset](app/screenshots/dataset.png) | Review partitions, label mapping, examples and preparation. |
-| [Analytics](app/screenshots/analytics.png) | Inspect release metrics, loss, Validation mIoU, learning rates and Test confusion matrices in one dashboard. |
-| [Architecture](app/screenshots/architecture.png) | Explore the archived network, workflow and toolchain diagrams and download the original Draw.io sources. |
+| [Segmentation](app/screenshots/v305-segmentation.png) | Upload RGB imagery, compare the original with the three-class prediction, inspect class totals and export native masks, overlays and statistics. |
+| [Obstacle Density](app/screenshots/v305-density.png) | Inspect weighted grid cells, partial edges, distribution charts and downloadable spatial summaries. |
+| [Line of Sight](app/screenshots/v305-los.png) | Select an observer, inspect individual rays and identify the first blocking surface using adjustable assumed building, mount and receiver heights. |
+| [Antenna Placement](app/screenshots/v305-placement.png) | Search eligible roof interiors and display the site nearest the paved-area barycenter, the estimated planning zone and PNG, CSV, JSON and ZIP exports. |
+| [Analytics](app/screenshots/v305-analytics.png) | Inspect release metrics, loss, Validation mIoU, learning rates and Test confusion matrices in one dashboard. |
+| [Architecture](app/screenshots/v305-architecture.png) | Explore the archived network, workflow and toolchain diagrams and download the original Draw.io sources. |
 
-![Single rooftop recommendation with estimated obstacle clearance](app/screenshots/v304-placement.png)
+![Single rooftop recommendation with the estimated planning zone](app/screenshots/v305-placement.png)
 
 ### Planning assumptions
 
 - **Density** uses D = (building pixels + 0.4 × vegetation pixels + 0 × paved pixels) / total pixels. The density explorer allows sensitivity analysis. Vehicle suppression is heuristic because the model has no vehicle class.
 - **Line of Sight** uses the same [assumed-height model](app/README.md#height-aware-geometry) on every image. Flat ground is 0 m. Edit the uniform building height (15 m), Tx mount above roof or ground (10 m) and Rx above ground (1.5 m). Green and red indicate clear and obstructed geometric rays. Vegetation has no modeled height.
-- **Automatic placement** selects the eligible roof pixel closest to the mean position of predicted paved pixels. It uses image center if none exist. The green clearance overlay means modeled surfaces lie below a fixed 25 m antenna. It does not evaluate receiver paths. [Method and limits](app/README.md#antenna-placement)
-- **Relative height** uses adaptive luminance and HSV filtering, connected shadows, roof contacts and directional profile agreement. The longest accepted shadow has index 100 within its image. Pixel lengths assume common illumination and approximately level terrain. They cannot supply metric elevations. [The real demo](app/screenshots/heights.png) has no reliable shadow associations. The [historical DSM/nDSM result](app/README.md#historical-measured-elevation-result) is archived separately.
+- **Automatic placement** selects the eligible roof pixel closest to the mean position of predicted paved pixels. It uses image center if none exist. The [planning zone](app/README.md#antenna-placement) is green only where the modeled surface is below the antenna and the pixel is within 95% of the farthest valid image distance from it. This margin depends on the crop. It has no RF range or statistical meaning.
 
-Geometric visibility and suitability do not establish deployment feasibility, diffraction, RF coverage, RSRP or SINR. Class errors and reference-surface artifacts can alter individual rays. Alternative architecture comparison was not implemented. [Methods and limits](app/README.md) · [Verification and screenshots](app/VERIFICATION.md)
+Geometric visibility and suitability do not establish deployment feasibility, diffraction, RF coverage, RSRP or SINR. Class errors and reference-surface artifacts can alter individual rays. Alternative architecture comparison was not implemented. [Methods and limits](app/README.md) · [Historical verification](app/VERIFICATION.md)
 
 ## Data and model
 

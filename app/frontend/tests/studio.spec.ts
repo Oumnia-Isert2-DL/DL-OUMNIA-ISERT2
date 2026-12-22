@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-test("nine local pages and real upload through export", async ({
+test("seven local pages and real upload through export", async ({
   page,
   request,
   baseURL,
@@ -21,21 +21,28 @@ test("nine local pages and real upload through export", async ({
     if (!r.url().startsWith(baseURL + "/") && !r.url().startsWith("data:"))
       external.push(r.url());
   });
+  async function switchTheme(next: "light" | "dark") {
+    await page
+      .getByRole("button", { name: "Switch to " + next + " theme" })
+      .click();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", next);
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      next === "light" ? "rgb(243, 246, 250)" : "rgb(11, 17, 27)",
+    );
+  }
   const shot = async (name: string) => {
     if (
       ![
         "home",
         "segmentation",
         "architecture",
-        "dataset",
         "workflow",
         "toolchain",
         "analytics",
         "density",
         "los",
         "placement",
-        "heights",
-        "synthetic-heights",
       ].includes(name)
     )
       return;
@@ -54,18 +61,26 @@ test("nine local pages and real upload through export", async ({
       fullPage: [
         "segmentation",
         "architecture",
-        "dataset",
         "workflow",
         "toolchain",
         "analytics",
         "los",
         "density",
         "placement",
-        "heights",
-        "synthetic-heights",
       ].includes(name),
       animations: "disabled",
     });
+    await switchTheme("light");
+    const card = page.locator(".card:visible").first();
+    if (await card.count())
+      await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    if (process.env.STUDIO_SCREENSHOTS)
+      await page.screenshot({
+        path: resolve(process.env.STUDIO_SCREENSHOTS, name + "-light.png"),
+        fullPage: true,
+        animations: "disabled",
+      });
+    await switchTheme("dark");
   };
   const nav = (name: string) =>
     page
@@ -85,42 +100,27 @@ test("nine local pages and real upload through export", async ({
     )
     .toBe(true);
   const synthetic = await (await request.get("/api/active")).json();
-  expect(synthetic.image.filename).toBe("synthetic-known-shadows.png");
-  await page.goto("/#building-height-estimation");
-  await expect(page.getByLabel("Building height layer")).toBeVisible();
-  await expect(page.getByRole("spinbutton")).toHaveCount(0);
-  const picker = page.getByLabel("Inspect building");
-  await expect(picker.locator("option")).toHaveText(["#1", "#3"]);
-  await picker.selectOption("3");
-  await expect(page.getByText("15.00 px", { exact: true })).toBeVisible();
-  await expect(page.getByText("50.0 / 100", { exact: true })).toBeVisible();
-  const rejected = await request.get(
-    "/api/scenes/" + synthetic.image.id + "/heights/inspect?x=155&y=56",
-  );
-  expect(await rejected.json()).toBeNull();
+  expect(synthetic.image.filename).toBe("synthetic-roofs.png");
+  for (const hash of ["building-height-estimation", "dataset"]) {
+    await page.goto("/#" + hash);
+    await expect(
+      page.getByRole("region", { name: "Studio services" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Building Height Estimation|Dataset/ }),
+    ).toHaveCount(0);
+  }
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(
-    page.getByText(/Not evaluable|profiles|fragmented/i),
+    page.locator("header .model-tag, header .header-meta"),
   ).toHaveCount(0);
-  const heightMap = page.getByRole("img", { name: "Building height map" });
-  const pixel = await heightMap.evaluate((el) => {
-    const pt = new DOMPoint(32.5, 36.5).matrixTransform(
-      el.querySelector("g")!.getScreenCTM()!,
-    );
-    return [pt.x, pt.y];
-  });
-  await page.mouse.click(pixel[0], pixel[1]);
-  await expect(page.getByText("100.0 / 100")).toBeVisible();
-  await expect(page.getByText("30.00 px")).toBeVisible();
-  await shot("synthetic-heights");
-  const layer = page.getByLabel("Height map layer");
-  await layer.selectOption("Original RGB");
-  await expect(page.getByLabel("Detected shadow layer")).toHaveCount(0);
-  await expect(page.getByLabel("Building height layer")).toHaveCount(0);
-  await layer.selectOption("Detected shadows");
-  await expect(page.getByLabel("Detected shadow layer")).toBeVisible();
-  await layer.selectOption("Relative height index");
-  await expect(page.getByLabel("Detected shadow layer")).toHaveCount(0);
-  await expect(page.getByLabel("Building height layer")).toBeVisible();
+  await switchTheme("light");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await switchTheme("dark");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "dark");
   await nav("Antenna Placement");
   const runPlacement = page.getByRole("button", { name: "Run placement" });
   const noPlacementSettings = async () => {
@@ -131,7 +131,7 @@ test("nine local pages and real upload through export", async ({
   await noPlacementSettings();
   await runPlacement.click();
   await expect(page.getByLabel("Best rooftop antenna")).toHaveCount(1);
-  await expect(page.getByText("25 m", { exact: true })).toBeVisible();
+  await expect(page.locator(".rooftop .kpi-strip strong")).toHaveCount(1);
   await nav("Line of Sight");
   const building = page.getByLabel("Building height (m)", { exact: true });
   const mount = page.getByLabel("Mount above base — Tx (m)");
@@ -164,13 +164,34 @@ test("nine local pages and real upload through export", async ({
   };
   await viewport.scrollIntoViewIfNeeded();
   await clickPixel(7, 39);
-  await expect(page.getByLabel("Sampled visibility")).toBeVisible();
+  await expect(page.getByLabel("Sampled visibility")).toBeVisible({
+    timeout: 60000,
+  });
   await clickPixel(83, 39);
   const decision = page.locator(".ray-info h3");
   await expect(decision).toHaveText("Obstructed");
-  await expect(
-    page.getByText("Effective transmitter height: 10 m"),
-  ).toBeVisible();
+  await expect(page.getByText("Tx: 10 m above ground")).toBeVisible();
+  const moveObserver = async (x: number) => {
+    await page.getByRole("button", { name: "Place observer" }).click();
+    await clickPixel(x, 39);
+    await expect(page.getByText("Exact ray to (83, 39)")).toBeVisible();
+  };
+  await moveObserver(32);
+  await expect(page.getByText("Tx: 25 m above ground")).toBeVisible();
+  await expect(page.getByText("Rx: 1.5 m above ground")).toBeVisible();
+  await expect(decision).toHaveText("Obstructed");
+  await building.fill("5");
+  await expect(page.getByText("Tx: 15 m above ground")).toBeVisible();
+  await expect(decision).toHaveText("Clear");
+  await expect(page.getByText("Exact ray to (83, 39)")).toBeVisible();
+  await moveObserver(7);
+  await expect(page.getByText("Tx: 10 m above ground")).toBeVisible();
+  await expect(decision).toHaveText("Obstructed");
+  await building.fill("2");
+  await expect(decision).toHaveText("Clear");
+  await expect(page.getByText("Tx: 10 m above ground")).toBeVisible();
+  await building.fill("15");
+  await expect(decision).toHaveText("Obstructed");
   for (const field of [mount, receiver, building]) {
     const previous = await field.inputValue();
     for (const bad of ["", "-1", "0", "1001"]) {
@@ -192,7 +213,8 @@ test("nine local pages and real upload through export", async ({
   ] as const) {
     await field.fill(value);
     await expect(page.getByRole("link", { name: "LoS PNG" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Recalculate" }).click();
+    if (field !== building)
+      await page.getByRole("button", { name: "Recalculate" }).click();
     await expect(decision).toHaveText(expected);
     await expect(page.getByText("Exact ray to (83, 39)")).toBeVisible();
   }
@@ -215,7 +237,7 @@ test("nine local pages and real upload through export", async ({
   ).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Studio services" }).getByRole("button"),
-  ).toHaveCount(8);
+  ).toHaveCount(6);
   await page
     .getByRole("main")
     .getByRole("button", { name: "Antenna Placement", exact: true })
@@ -361,11 +383,8 @@ test("nine local pages and real upload through export", async ({
   await checkAlignment();
   await clickPixel(observer[0] + 65, observer[1] + 30);
   await expect(page.getByText(/Exact ray to/)).toBeVisible();
-  await expect(page.getByText("Tx: 10 m above base")).toBeVisible();
   await expect(page.getByText("Rx: 1.5 m above ground")).toBeVisible();
-  await expect(
-    page.getByText("Effective transmitter height: 10 m"),
-  ).toBeVisible();
+  await expect(page.getByText("Tx: 10 m above ground")).toBeVisible();
   await shot("los");
 
   const losFile = page.waitForEvent("download");
@@ -426,7 +445,7 @@ test("nine local pages and real upload through export", async ({
       .toBe(true);
   };
   await checkMarker();
-  const overlay = page.locator('[aria-label="Full-image obstacle clearance"]');
+  const overlay = page.locator('[aria-label="Full-image planning zone"]');
   await expect(overlay).toBeVisible();
   await expect(overlay).not.toHaveAttribute("clip-path", /.+/);
   const rooftop = page.locator(".rooftop");
@@ -439,13 +458,42 @@ test("nine local pages and real upload through export", async ({
     rooftop.getByRole("button", { name: /vehicle|candidate|undo|clear/i }),
   ).toHaveCount(0);
   await expect(rooftop.getByRole("checkbox")).toHaveCount(0);
-  await expect(rooftop.locator(".kpi-strip strong")).toHaveCount(4);
-  await expect(rooftop.getByText("Distance to paved barycenter")).toBeVisible();
-  await expect(rooftop.getByText("Estimated obstacle clearance")).toBeVisible();
-  await expect(rooftop.getByText("25 m", { exact: true })).toBeVisible();
+  await expect(rooftop.locator(".kpi-strip strong")).toHaveCount(1);
   await expect(
-    rooftop.getByText(/suitability score|clear visibility/i),
+    rooftop.getByText("Estimated planning zone", { exact: true }),
+  ).toBeVisible();
+  await expect(rooftop.locator(".los-legend span")).toHaveText([
+    "Within estimated planning zone",
+    "Outside estimated planning zone",
+  ]);
+  await expect(
+    rooftop.getByText(
+      /suitability score|clear visibility|Distance to paved|Effective antenna|Roof edge|Assumed roofs|Mount 10 m/i,
+    ),
   ).toHaveCount(0);
+  const zone = await overlay.evaluate(async (el) => {
+    const image = new Image();
+    image.src = el.getAttribute("href")!;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    let red = 0,
+      green = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] === 43 && pixels[i + 1] === 169 && pixels[i + 2] === 112)
+        green++;
+      if (pixels[i] === 215 && pixels[i + 1] === 76 && pixels[i + 2] === 78)
+        red++;
+    }
+    return { red, green };
+  });
+  expect(zone.red).toBeGreaterThan(0);
+  expect(zone.green).toBeGreaterThan(zone.red);
+  expect(zone.red + zone.green).toBe(512 * 512);
   await expect(rooftop.getByText("Recommended position (x, y)")).toBeVisible();
   await rooftop.getByRole("button", { name: "Zoom in" }).click();
   await checkMarker();
@@ -488,20 +536,7 @@ test("nine local pages and real upload through export", async ({
     );
   }
   expect(runs).toBe(1);
-  await nav("Building Height Estimation");
-  await expect(
-    page.getByText("No reliable building shadows detected.", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByLabel("Building height map").locator("image"),
-  ).toHaveCount(1);
-  await expect(page.getByLabel("Inspect building")).toHaveCount(0);
-  await expect(page.getByLabel("Height map layer")).toHaveCount(0);
-  await expect(page.getByText("Building inspection")).toHaveCount(0);
-  await shot("heights");
-  const heightFile = page.waitForEvent("download");
-  await page.getByRole("link", { name: "ZIP", exact: true }).click();
-  expect((await heightFile).suggestedFilename()).toBe("demo_heights.zip");
+  await nav("Home");
   await nav("Antenna Placement");
   const verticalResponse = page.waitForResponse((r) =>
     r.url().includes("/placement/view"),
@@ -520,9 +555,7 @@ test("nine local pages and real upload through export", async ({
   await mount.fill("10");
   await viewport.scrollIntoViewIfNeeded();
   await clickPixel(recommendation.x, recommendation.y);
-  await expect(
-    page.getByText("Effective transmitter height: 25 m"),
-  ).toBeVisible();
+  await expect(page.getByText("Tx: 25 m above ground")).toBeVisible();
   await expect(page.locator(".los-legend:visible span")).toHaveText([
     "Clear",
     "Obstructed",
@@ -530,12 +563,6 @@ test("nine local pages and real upload through export", async ({
   await clickPixel(46, 15);
   await expect(page.getByText(/Exact ray to/)).toBeVisible();
   expect(runs).toBe(1);
-  await nav("Dataset");
-  await page.getByLabel("Sample partition").selectOption("val");
-  await expect(
-    page.getByRole("heading", { name: "Scene-disjoint partition" }),
-  ).toBeVisible();
-  await shot("dataset");
   await nav("Analytics");
   await expect(page.getByText("80.8332%").first()).toBeVisible();
   await shot("analytics");
@@ -669,10 +696,8 @@ test("nine local pages and real upload through export", async ({
     "Home",
     "Line of Sight",
     "Antenna Placement",
-    "Building Height Estimation",
     "Architecture",
     "Analytics",
-    "Dataset",
     "Obstacle Density",
     "Segmentation",
   ]) {

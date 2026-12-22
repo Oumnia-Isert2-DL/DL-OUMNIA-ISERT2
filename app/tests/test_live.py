@@ -196,7 +196,15 @@ def test_live_upload_to_all_exports(size):
             )
             assert float(row["distance_px"]) == site["distance_px"]
             assert float(row["assumed_building_height_m"]) == 15
-            assert not raster(z.read("rooftop-clearance.png")).any()
+            zone = raster(z.read("rooftop-clearance.png"))
+            yy, xx = np.indices(ids.shape)
+            distances = np.hypot(xx - x, yy - y)
+            np.testing.assert_array_equal(
+                zone, np.where(distances <= distances.max() * 0.95, 0, 2)
+            )
+            assert float(row["effective_radius_px"]) == pytest.approx(
+                0.95 * distances.max()
+            )
             for name in ("antenna-placement.png", "rooftop-clearance.png"):
                 with Image.open(io.BytesIO(z.read(name))) as png:
                     assert json.loads(png.info["geometry"]) == placement["geometry"]
@@ -227,22 +235,16 @@ def test_live_upload_to_all_exports(size):
         assert js(path + "/placement/json")["recommendation"] == site
     if size == (512, 512):
         assert site and placement["suppressed_pixels"] > 0
-        survey = js(path + "/heights/view")
-        assert survey["estimated"] == 0 and survey["unresolved"] == 11
-        assert "acquisition" not in survey and survey["direction_deg"] is None
-        assert survey["buildings"] == []
-        with zipfile.ZipFile(io.BytesIO(call(path + "/heights/zip"))) as z:
-            assert raster(z.read("heights.png")).shape[:2] == ids.shape
-            assert raster(z.read("shadows.png")).shape[:2] == ids.shape
-            rows = json.loads(z.read("heights.json"))["buildings"]
-            assert len(rows) == 11 and all(
-                r["relative_index"] is None and r["quality"] for r in rows
-            )
-            np.testing.assert_array_equal(
-                raster(z.read("heights.png"))[:, :, :3], np.asarray(rgb)
-            )
-            assert not raster(z.read("shadows.png"))[:, :, 3].any()
-            assert len(z.read("heights.csv").splitlines()) == 12
+        for removed in [
+            "dataset/train",
+            *(
+                path + "/heights/" + kind
+                for kind in ("view", "inspect", "png", "json", "csv", "zip")
+            ),
+        ]:
+            with pytest.raises(urllib.error.HTTPError) as error:
+                call(removed)
+            assert error.value.code == 404
         assert scene["potsdam_demo"]
         check_historical_reference(ids)
         assert call(path + "/exports/raw") == artifacts["raw"]

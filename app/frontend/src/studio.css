@@ -109,7 +109,6 @@ small,
 .geo,
 .eyebrow,
 .nav-label,
-.header-meta,
 .hero-kicker,
 .view-label {
   font-family: "IBM Plex Mono", monospace;
@@ -273,8 +272,6 @@ nav button.selected {
   padding: 0 clamp(20px, 2.7vw, 45px);
 }
 .crumb,
-.header-meta,
-.model-tag,
 .hero-kicker,
 .geo,
 .legend,
@@ -307,16 +304,15 @@ nav button.selected {
 .crumb > svg:first-child {
   color: #90a4bb;
 }
-.header-meta {
-  gap: 14px;
-  font-size: 10px;
-  color: #a1b1c3;
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  padding: 0;
 }
-.header-meta > i {
-  height: 14px;
-  border-left: 1px solid #374458;
-}
-.model-tag,
 .chip {
   border: 1px solid #304563;
   background: #18283f;
@@ -324,9 +320,6 @@ nav button.selected {
   color: #a4c7ff;
   padding: 4px 8px;
   gap: 6px;
-}
-.model-tag {
-  font-size: 10px;
 }
 .main > main {
   width: 100%;
@@ -420,13 +413,13 @@ main > div:not([hidden]) > .progress {
 .primary,
 button.primary,
 .export-list a.primary {
-  background: #3d76e5;
+  background: #3266ca;
   border-color: #6594f1;
   color: white;
 }
 .primary:hover,
 button.primary:hover {
-  background: #4d85ef;
+  background: #295bb7;
 }
 .hero .primary {
   padding: 10px 14px;
@@ -441,8 +434,7 @@ button.primary:hover {
   gap: 7px;
   color: #dee9f5;
 }
-.hero .geo,
-.dataset-banner .geo {
+.hero .geo {
   position: absolute;
   bottom: 16px;
   right: 18px;
@@ -691,23 +683,6 @@ th:last-child {
   font-size: 12px;
   margin: 12px 0;
 }
-.dataset-banner {
-  position: relative;
-  padding: 28px;
-  background:
-    linear-gradient(90deg, #14283bf5 10%, #17253650),
-    url("/api/overview.jpg") center 50% / cover;
-  border-radius: 10px;
-  border: 1px solid #34465b;
-  margin-bottom: 18px;
-}
-.dataset-banner h2 {
-  font-size: 27px;
-  margin: 9px 0;
-}
-.dataset-banner p {
-  color: #cedce9;
-}
 .eyebrow {
   font-size: 10px;
   color: #91baff;
@@ -719,35 +694,6 @@ th:last-child {
   border-radius: 4px;
   overflow: hidden;
   margin: 0 0 14px;
-}
-.class-list > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.class-list > div {
-  border-top: 1px solid #263343;
-  padding: 12px 0;
-}
-.class-id {
-  min-width: 33px;
-  text-align: center;
-  border: 1px solid;
-  border-radius: 5px;
-  padding: 6px;
-  font:
-    12px "IBM Plex Mono",
-    monospace;
-}
-.class-list small {
-  display: block;
-  margin-top: 4px;
-}
-.dataset-sample {
-  width: min(90%, 680px);
-  display: block;
-  margin: 12px auto 20px;
-  image-rendering: pixelated;
 }
 .steps {
   grid-template-columns: repeat(4, 1fr);
@@ -1174,9 +1120,6 @@ th:last-child {
   .steps {
     grid-template-columns: 1fr 1fr;
   }
-  .dataset-banner .geo {
-    display: none;
-  }
   .actions {
     margin-left: 0;
   }
@@ -1205,13 +1148,6 @@ th:last-child {
   .main > header {
     padding: 0 12px;
     height: 48px;
-  }
-  .header-meta {
-    gap: 5px;
-  }
-  .header-meta > span:first-child,
-  .header-meta > i {
-    display: none;
   }
   .main > main {
     padding: 15px 10px;
@@ -1280,9 +1216,6 @@ th:last-child {
   }
   .segmented button {
     padding: 6px;
-  }
-  .dataset-sample {
-    width: 100%;
   }
   .main > footer {
     padding: 10px;

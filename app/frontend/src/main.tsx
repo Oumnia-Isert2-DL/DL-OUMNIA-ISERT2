@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity,
+  Sun,
+  Moon,
   Blocks,
   ChartNoAxesCombined,
   ChevronRight,
   Cpu,
-  Database,
   Grid2x2,
-  Building2,
   ScanEye,
   RadioTower,
   Layers3,
@@ -27,12 +26,10 @@ import {
   type Status,
 } from "./data";
 import { GeometryProvider } from "./components/Geometry";
-import { Heights } from "./pages/Heights";
 import { Home } from "./pages/Home";
 import { Placement } from "./pages/Placement";
 import { Los } from "./pages/Los";
 import { Workspace } from "./pages/Workspace";
-import { Dataset } from "./pages/Dataset";
 import { Density } from "./pages/Density";
 import { Architecture } from "./pages/Architecture";
 import { Analytics } from "./pages/Analytics";
@@ -43,19 +40,31 @@ import "@fontsource/inter/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./studio.css";
 import "./analysis.css";
+import "./theme.css";
 
 const icons = [
   LayoutDashboard,
   ScanLine,
   Grid2x2,
-  Building2,
   ScanEye,
   RadioTower,
-  Database,
   ChartNoAxesCombined,
   Blocks,
 ];
 function App() {
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem("studio-theme") === "light" ? "light" : "dark",
+  );
+  const themeAction =
+    theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "light" ? "#f3f6fa" : "#0b121e");
+    localStorage.setItem("studio-theme", theme);
+  }, [theme]);
+
   const [page, setPage] = useState(fromHash),
     [closed, setClosed] = useState(
       () => localStorage.getItem("studio-nav") === "closed",
@@ -155,13 +164,14 @@ function App() {
             <Layers3 size={16} /> Studio <ChevronRight size={13} />
             <b>{page}</b>
           </div>
-          <div className="header-meta">
-            <span>App {health?.app_version ?? "V3.0.4"}</span>
-            <i />
-            <span className="model-tag">
-              <Activity size={13} /> Model {health?.model ?? "V2.1"}
-            </span>
-          </div>
+          <button
+            className="theme-toggle"
+            title={themeAction}
+            aria-label={themeAction}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
         </header>
         <main>
           {error ? (
@@ -183,11 +193,7 @@ function App() {
                   active={page === "Segmentation"}
                 />
               </div>
-              {page === "Dataset" && <Dataset data={data} />}{" "}
               {page === "Obstacle Density" && <Density state={scene} />}
-              {page === "Building Height Estimation" && (
-                <Heights state={scene} />
-              )}
               <div hidden={page !== "Antenna Placement"}>
                 <Placement state={scene} />
               </div>

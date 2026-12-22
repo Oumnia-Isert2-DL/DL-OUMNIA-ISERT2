@@ -16,12 +16,12 @@ import { Expand, Download, ZoomIn } from "lucide-react";
 export type Row = Record<string, number | string | null | undefined>;
 export type Series = { key: string; name: string; color: string };
 export const tones = [
-  "#6599ff",
-  "#52cbb8",
-  "#c7a0ff",
-  "#ffb768",
-  "#e785a5",
-  "#b7d96a",
+  "var(--plot-0, #6599ff)",
+  "var(--plot-1, #52cbb8)",
+  "var(--plot-2, #c7a0ff)",
+  "var(--plot-3, #ffb768)",
+  "var(--plot-4, #e785a5)",
+  "var(--plot-5, #b7d96a)",
 ];
 export function saveBlob(name: string, blob: Blob) {
   const a = document.createElement("a"),
@@ -138,16 +138,20 @@ export function Plot({
   };
   const axes = (
     <>
-      <CartesianGrid stroke="#2a3b51" strokeDasharray="3 5" vertical={false} />
+      <CartesianGrid
+        stroke="var(--grid, #2a3b51)"
+        strokeDasharray="3 5"
+        vertical={false}
+      />
       <XAxis
         dataKey={x}
-        stroke="#a1b2c9"
+        stroke="var(--axis, #a1b2c9)"
         tick={{ fontSize: 10 }}
         minTickGap={12}
       />
       <YAxis
         width={lr ? 68 : 49}
-        stroke="#a1b2c9"
+        stroke="var(--axis, #a1b2c9)"
         tick={{ fontSize: 10 }}
         scale={log ? "log" : "auto"}
         domain={
@@ -166,7 +170,7 @@ export function Plot({
       />
       <Tooltip
         contentStyle={{
-          background: "#101c2b",
+          background: "var(--surface, #101c2b)",
           border: "1px solid #39516e",
           borderRadius: 6,
           fontSize: 12,
@@ -261,11 +265,11 @@ export function Plot({
                 {lr && rows.some((r) => r.epoch === 35) && (
                   <ReferenceLine
                     x={35}
-                    stroke="#a5a9c6"
+                    stroke="var(--axis, #a5a9c6)"
                     strokeDasharray="2 4"
                     label={{
                       value: "Scheduled",
-                      fill: "#c3c8dc",
+                      fill: "var(--axis, #c3c8dc)",
                       position: "insideTopLeft",
                       fontSize: 10,
                     }}
@@ -274,11 +278,11 @@ export function Plot({
                 {marker && rows.some((r) => r.epoch === marker) && (
                   <ReferenceLine
                     x={marker}
-                    stroke="#ffcf82"
+                    stroke="var(--marker, #ffcf82)"
                     strokeDasharray="3 3"
                     label={{
                       value: "Selected " + marker,
-                      fill: "#ffcf82",
+                      fill: "var(--marker, #ffcf82)",
                       position: "insideTopRight",
                       fontSize: 10,
                     }}

@@ -388,7 +388,7 @@
 
 .launcher {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(12px, 1.5vw, 24px);
   padding: 8px 0 20px;
 }
@@ -548,9 +548,12 @@
 .rooftop .primary {
   width: 100%;
 }
+.rooftop .los-legend {
+  margin-top: 0.9rem;
+}
 .rooftop .kpi-strip {
   margin: 1rem 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 .rooftop .kpi-strip > div {
   display: flex;
@@ -629,29 +632,8 @@
   color: #ff8989;
 }
 
-.geo-layout.single-map {
-  grid-template-columns: minmax(0, 1fr);
-}
-.shadow-empty {
-  margin: 0 0 1rem;
-  color: #b7c8dc;
-  font-size: 0.9rem;
-}
-.building-info label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.building-info .kpi-strip {
-  grid-template-columns: 1fr;
-  margin: 1rem 0;
-}
 .vertical-settings input[aria-invalid="true"] {
   border-color: #efa35d;
-}
-.single-map .card-head .links {
-  margin: 0;
 }
 .ray-breakdown {
   line-height: 1.55;

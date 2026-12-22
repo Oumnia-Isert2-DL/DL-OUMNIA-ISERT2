@@ -7,10 +7,6 @@ import { MapView } from "../components/MapView";
 type Site = {
   x: number;
   y: number;
-  effective_tx_m: number;
-  center_source: "paved_barycenter" | "image_center";
-  distance_px: number;
-  roof_clearance_px: number;
 };
 type Result = {
   recommendation: Site | null;
@@ -108,10 +104,7 @@ function Workspace({ state }: { state: Status }) {
   }
   return (
     <div className="geo-layout rooftop">
-      <Card
-        title="Estimated obstacle clearance"
-        detail="Assumed roofs 15 m · Mount 10 m"
-      >
+      <Card title="Estimated planning zone">
         <MapView
           width={im.width}
           height={im.height}
@@ -141,7 +134,7 @@ function Workspace({ state }: { state: Status }) {
           />
           {result?.map && (
             <image
-              aria-label="Full-image obstacle clearance"
+              aria-label="Full-image planning zone"
               href={result.map}
               width={im.width}
               height={im.height}
@@ -150,11 +143,20 @@ function Workspace({ state }: { state: Status }) {
             />
           )}
         </MapView>
+        {result?.map && (
+          <div className="los-legend" aria-label="Planning zone legend">
+            <span>
+              <i style={{ background: "#2ba970" }} />
+              Within estimated planning zone
+            </span>
+            <span>
+              <i style={{ background: "#d74c4e" }} />
+              Outside estimated planning zone
+            </span>
+          </div>
+        )}
       </Card>
-      <Card
-        title="Rooftop recommendation"
-        detail="Geometric recommendation · RF coverage unverified"
-      >
+      <Card title="Rooftop recommendation">
         <button className="primary" disabled={busy} onClick={run}>
           <RadioTower size={16} />
           {busy ? "Evaluating rooftops…" : "Run placement"}
@@ -174,29 +176,7 @@ function Workspace({ state }: { state: Status }) {
                   ({site.x}, {site.y})
                 </strong>
               </div>
-              <div>
-                <small>Effective antenna height</small>
-                <strong>{site.effective_tx_m} m</strong>
-              </div>
-              <div>
-                <small>
-                  {site.center_source === "paved_barycenter"
-                    ? "Distance to paved barycenter"
-                    : "Distance to image center"}
-                </small>
-                <strong>{site.distance_px.toFixed(2)} px</strong>
-              </div>
-              <div>
-                <small>Roof edge clearance</small>
-                <strong>{site.roof_clearance_px.toFixed(2)} px</strong>
-              </div>
             </div>
-            <p className="height-note">
-              {site.center_source === "paved_barycenter"
-                ? "Paved pixels represent the service area."
-                : "No paved pixels. Using the image center."}{" "}
-              Green marks surfaces below the antenna.
-            </p>
             <div className="links">
               {["png", "csv", "json", "zip"].map((k) => (
                 <a key={k} href={base + "/placement/" + k} download>

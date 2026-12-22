@@ -2,20 +2,16 @@ export type Page =
   | "Home"
   | "Segmentation"
   | "Obstacle Density"
-  | "Building Height Estimation"
   | "Line of Sight"
   | "Antenna Placement"
-  | "Dataset"
   | "Analytics"
   | "Architecture";
 export const pages: Page[] = [
   "Home",
   "Segmentation",
   "Obstacle Density",
-  "Building Height Estimation",
   "Line of Sight",
   "Antenna Placement",
-  "Dataset",
   "Analytics",
   "Architecture",
 ];
@@ -24,16 +20,11 @@ export const titles: Record<Page, [string, string]> = {
     "Antenna placement",
     "Geometric rooftop recommendation",
   ],
-  "Building Height Estimation": ["Building heights", "Relative shadow lengths"],
   "Line of Sight": ["Line of sight", "Geometric visibility"],
   Home: ["Project overview", "Aerial segmentation for 5G network planning"],
   Segmentation: [
     "Segmentation workspace",
     "Inspect land cover at the original image resolution.",
-  ],
-  Dataset: [
-    "Dataset explorer",
-    "Explore the imagery, labels and scene partitions behind the model.",
   ],
   "Obstacle Density": ["Obstacle density", "Native-resolution grid occupancy"],
   Analytics: [

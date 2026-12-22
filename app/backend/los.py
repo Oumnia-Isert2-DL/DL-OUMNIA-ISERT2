@@ -18,6 +18,7 @@ from app.backend.visibility import (
     Visibility,
     elevation_columns,
     method,
+    transmitter_height,
 )
 
 NAMES = {CLEAR: "Clear", BLOCKED: "Obstructed", UNASSESSED: "Unassessed"}
@@ -119,12 +120,7 @@ def analyze(ids, x, y, radius, step, geometry=None):
     stats = dict(
         observer=[x, y],
         observer_base="roof" if ids[y, x] == 0 else "ground",
-        effective_tx_m=(
-            float(geometry.surface[y, x] if ids[y, x] == 0 else geometry.ground_m(x, y))
-            + geometry.mount
-            if geometry
-            else None
-        ),
+        effective_tx_m=transmitter_height(engine.data, x, y) if geometry else None,
         radius=radius,
         step=step,
         estimated=step > 1,

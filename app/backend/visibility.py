@@ -85,20 +85,27 @@ def ray_height(z_tx, z_rx, t):
     return (1.0 - t) * z_tx + t * z_rx
 
 
+@njit(cache=True, inline="always")
+def transmitter_height(data, x, y):
+    """Use the observer's filtered class for both the ray and its readout."""
+    mask, _, _, _, surface, ground, mount, _, _ = data
+    base = surface[y, x] if mask[y, x] == 0 else ground[y, x]
+    return base + mount
+
+
 @njit(cache=True)
 def trace(data, x, y, tx, ty):
     """Supercover ray. Return a binary decision or no assessment, plus first hit."""
-    mask, regions, core, profile, surface, ground, mount, receiver, vertical = data
+    mask, regions, core, profile, surface, ground, _, receiver, vertical = data
     host = regions[y, x] if mask[y, x] == 0 else 0
     origin_zone = host
-    start = surface[y, x] if mask[y, x] == 0 else ground[y, x]
-    if vertical and (not math.isfinite(start) or not math.isfinite(ground[ty, tx])):
+    z_tx = transmitter_height(data, x, y)
+    if vertical and (not math.isfinite(z_tx) or not math.isfinite(ground[ty, tx])):
         return UNASSESSED, -1, -1
     dx, dy = tx - x, ty - y
     d2 = dx * dx + dy * dy
     if d2 == 0:
         return CLEAR, -1, -1
-    z_tx = start + mount
     z_rx = ground[ty, tx] + receiver
     ax, ay = abs(dx), abs(dy)
     sx, sy = (1 if dx > 0 else -1), (1 if dy > 0 else -1)
@@ -241,9 +248,7 @@ class Visibility:
             def finite(value):
                 return value if math.isfinite(value) else None
 
-            tx_m = (
-                g.surface[y, x] if self.mask[y, x] == 0 else g.ground_m(x, y)
-            ) + g.mount
+            tx_m = transmitter_height(self.data, x, y)
             rx_m = g.ground_m(tx, ty) + g.receiver
             audit.update(
                 source=g.settings["source"],

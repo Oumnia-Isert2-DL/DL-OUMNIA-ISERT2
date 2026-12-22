@@ -35,7 +35,7 @@ jobs:
         run: python3 app/tests/container_smoke.py
       - name: Report size and resource use
         run: |
-          docker image inspect planning-studio:3.0.4 --format 'Image bytes {{.Size}}'
+          docker image inspect planning-studio:3.0.5 --format 'Image bytes {{.Size}}'
           docker compose ps
           docker stats --no-stream --format 'Memory {{.MemUsage}} CPU {{.CPUPerc}}' "$(docker compose ps -q studio)"
           docker compose exec -T studio cat /sys/fs/cgroup/memory.peak

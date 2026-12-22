@@ -206,7 +206,14 @@ def test_automatic_barycenter_matches_exhaustive_distances():
     assert "score" not in site
     assert np.array_equal(original, ids)
     with Image.open(io.BytesIO(base64.b64decode(result["map"].split(",")[1]))) as im:
-        assert np.array(im).shape == ids.shape and not np.asarray(im).any()
+        yy, xx = np.indices(ids.shape)
+        distances = np.hypot(xx - x, yy - y)
+        radius = 0.95 * distances.max()
+        assert site["effective_radius_px"] == pytest.approx(radius)
+        assert result["geometry"]["d_max_px"] == pytest.approx(distances.max())
+        np.testing.assert_array_equal(
+            np.asarray(im), np.where(distances <= radius, 0, 2)
+        )
         assert im.convert("RGBA").getpixel((x, y)) == (43, 169, 112, 255)
 
 
@@ -234,4 +241,22 @@ def test_barycenter_fallback_clearance_and_stable_ties():
 
 def test_clearance_threshold_and_unassessed():
     values = np.array([[0, 15, 24.99, 25, 26, np.nan]])
-    assert placement.clearance_map(values, 25).tolist() == [[0, 0, 0, 2, 2, 3]]
+    zone, meta = placement.planning_zone(values, 25, 0, 0)
+    assert zone.tolist() == [[0, 0, 0, 2, 2, 3]]
+    assert meta["d_max_px"] == 4
+
+
+def test_distance_margin_inclusive_and_only_uses_valid_pixels():
+    surface = np.zeros((1, 23))
+    surface[0, 21:] = np.nan
+    surface[0, 3] = 25
+    zone, meta = placement.planning_zone(surface, 25, 0, 0)
+    assert meta == dict(distance_margin_pct=5, d_max_px=20, effective_radius_px=19)
+    assert zone[0, 3] == 2
+    assert zone[0, 19:].tolist() == [0, 2, 3, 3]
+    surface[:] = np.nan
+    empty, _ = placement.planning_zone(surface, 25, 0, 0)
+    assert (empty == 3).all()
+    surface[0, 5] = 0
+    single, _ = placement.planning_zone(surface, 25, 5, 0)
+    assert single[0, 5] == 0 and (single == 3).sum() == 22

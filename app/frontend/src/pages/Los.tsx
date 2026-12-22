@@ -1,5 +1,5 @@
 import { GeometryControls, useGeometry } from "../components/Geometry";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Crosshair, Download } from "lucide-react";
 import { Card, PageTitle } from "../components/UI";
 import { MapView } from "../components/MapView";
@@ -7,7 +7,8 @@ import { fmt, go, sceneURL, type Status } from "../data";
 type Point = [number, number];
 type Analysis = {
   observer: Point;
-  geometry: { mount: number; receiver: number };
+  observer_base: "roof" | "ground";
+  geometry: { building_height: number; receiver: number };
   effective_tx_m: number;
   radius: number;
   step: number;
@@ -73,6 +74,7 @@ export function Los({ state }: { state: Status | null }) {
   );
 }
 function Workspace({ state, geometry }: { state: Status; geometry: string }) {
+  const { settings } = useGeometry();
   const { image: im } = state,
     base = sceneURL(im.id);
   const [analysis, R] = useState<Analysis | null>(null),
@@ -131,12 +133,27 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
       B(false);
     }
   }
+  // Changing the roof height also changes obstacles for a ground observer.
+  // Wait for a valid, settled edit and keep the selected ray in sync.
+  const buildingChanged =
+    !!geometry &&
+    !!analysis &&
+    Number(settings.building_height) !== analysis.geometry.building_height;
+  const refreshHeight = useEffectEvent(() => {
+    if (origin && buildingChanged) void run(origin, inspection?.target);
+  });
+  useEffect(() => {
+    if (busy || !buildingChanged) return;
+    const timer = window.setTimeout(refreshHeight, 400);
+    return () => window.clearTimeout(timer);
+  }, [busy, buildingChanged, geometry]);
+
   async function pick(x: number, y: number) {
     const p: Point = [Math.floor(x), Math.floor(y)];
     if (busy || !geometry || x < 0 || y < 0 || x >= im.width || y >= im.height)
       return;
     if (tool === "Place observer" || !result) {
-      await run(p);
+      await run(p, inspection?.target);
       return;
     }
     B(true);
@@ -192,7 +209,7 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           Reset analysis
         </button>
       </div>
-      {geometry && analysis && !result && (
+      {geometry && analysis && !result && !buildingChanged && (
         <p role="status" className="height-note">
           Heights changed. Recalculate to update the map and selected ray.
         </p>
@@ -315,19 +332,25 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           title="Ray analysis"
           detail={
             origin
-              ? "Observer (" + origin.join(", ") + ")"
+              ? "Observer (" +
+                origin.join(", ") +
+                ")" +
+                (result
+                  ? result.observer_base === "roof"
+                    ? " · Rooftop"
+                    : " · Ground"
+                  : "")
               : "Awaiting an observation point"
           }
         >
           {result && (
             <>
               <div className="ray-info">
-                <p>Tx: {result.geometry.mount} m above base</p>
-                <p>Rx: {result.geometry.receiver} m above ground</p>
                 <p>
-                  Effective transmitter height:{" "}
-                  {Number(result.effective_tx_m.toPrecision(12))} m
+                  Tx: {Number(result.effective_tx_m.toPrecision(12))} m above
+                  ground
                 </p>
+                <p>Rx: {result.geometry.receiver} m above ground</p>
               </div>
               <div className="ray-breakdown" aria-label="Sampled visibility">
                 {result.rays ? (

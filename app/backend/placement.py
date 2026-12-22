@@ -320,12 +320,28 @@ def nearest_roof(eligible, depth, paved):
     )
 
 
-def clearance_map(surface, tx_m):
-    """Per-pixel comparison to the antenna elevation, independent of receiver rays."""
-    result = np.full(surface.shape, UNASSESSED, dtype=np.uint8)
+DISTANCE_MARGIN_PERCENT = 5
+
+
+def planning_zone(surface, tx_m, x, y):
+    """Screen native pixels by clearance and distance from the selected antenna."""
+    h, w = surface.shape
+    rows, cols = np.ogrid[:h, :w]
+    distance_sq = (cols - x) ** 2 + (rows - y) ** 2
     valid = np.isfinite(surface)
-    result[valid] = np.where(surface[valid] < tx_m, CLEAR, BLOCKED)
-    return result
+    farthest_sq = int(distance_sq.max(where=valid, initial=0))
+    keep = 100 - DISTANCE_MARGIN_PERCENT
+    # Exact integer comparison includes pixels on the 95% boundary.
+    within = distance_sq * 100**2 <= farthest_sq * keep**2
+    result = np.full(surface.shape, UNASSESSED, dtype=np.uint8)
+    result[valid] = BLOCKED
+    result[valid & within & (surface < tx_m)] = CLEAR
+    maximum = math.sqrt(farthest_sq)
+    return result, dict(
+        distance_margin_pct=DISTANCE_MARGIN_PERCENT,
+        d_max_px=maximum,
+        effective_radius_px=maximum * keep / 100,
+    )
 
 
 def automatic(ids):
@@ -341,14 +357,16 @@ def automatic(ids):
         **scenario.settings,
         "elevation_basis": "assumed",
         "method": "paved-barycenter",
-        "overlay": "estimated-obstacle-clearance",
+        "overlay": "estimated-planning-zone",
     }
     overlay = None
     if site:
         tx_m = float(scenario.surface[site["y"], site["x"]]) + scenario.mount
         site["effective_tx_m"] = tx_m
         settings["effective_tx_m"] = tx_m
-        pixels = clearance_map(scenario.surface, tx_m)
+        pixels, distances = planning_zone(scenario.surface, tx_m, site["x"], site["y"])
+        settings.update(distances)
+        site.update(distances)
         overlay = "data:image/png;base64," + base64.b64encode(
             los.png(los.render(pixels), settings)
         ).decode("ascii")
@@ -361,7 +379,11 @@ def automatic(ids):
         message=None if site else "No valid rooftop found.",
         map=overlay,
         seconds=time.perf_counter() - start,
-        interpretation="Geometric rooftop recommendation. Estimated obstacle clearance compares each modeled surface to the antenna height. It does not establish geometric LoS or RF coverage.",
+        interpretation=(
+            "Green requires a surface below the antenna and distance at most 95% "
+            "of the farthest valid pixel. Red is outside this estimated planning zone. "
+            "This image-relative margin has no physical range, RF or statistical interpretation."
+        ),
     )
 
 

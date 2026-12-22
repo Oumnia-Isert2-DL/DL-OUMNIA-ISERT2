@@ -211,7 +211,9 @@ def test_uniform_height_cases_and_descending_ray_on_host():
         ray = los.inspect_ray(mask, x, 20, target, 20, 110, geometry)
         pixels, stats = los.analyze(mask, x, 20, 110, 2, geometry)
         assert los.NAMES[pixels[20, target]] == ray["classification"]
-        assert stats["effective_tx_m"] == ray["elevation"]["tx_m"]
+        expected_tx = mount + (height if mask[20, x] == 0 else 0)
+        assert stats["effective_tx_m"] == ray["elevation"]["tx_m"] == expected_tx
+        assert ray["elevation"]["rx_m"] == rx
         return ray
 
     assert inspect(5, 25)["classification"] == "Clear"
@@ -223,4 +225,8 @@ def test_uniform_height_cases_and_descending_ray_on_host():
     assert roof["elevation"]["tx_m"] == 25
     assert roof["elevation"]["rx_m"] == 1.5
     assert roof["elevation"]["first_hit"]["x"] == 46
+    # At the last roof pixel (59), the shorter ray has already dipped below 5 m.
+    assert inspect(32, 63, height=5)["classification"] == "Obstructed"
+    assert inspect(32, 80, height=15)["classification"] == "Obstructed"
+    assert inspect(32, 80, height=5)["classification"] == "Clear"
     assert inspect(32, 90, height=6)["classification"] == "Clear"

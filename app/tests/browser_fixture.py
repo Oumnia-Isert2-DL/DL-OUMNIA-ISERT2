@@ -7,10 +7,9 @@ from PIL import Image
 def synthetic():
     ids = np.full((128, 192), 2, np.uint8)
     rgb = np.full((*ids.shape, 3), [201, 205, 207], np.uint8)
-    for x, y, width, length in [(16, 20, 46, 30), (95, 72, 38, 15)]:
+    for x, y, width in [(16, 20, 46), (95, 72, 38)]:
         ids[y : y + 38, x : x + width] = 0
         rgb[y : y + 38, x : x + width] = [166, 99, 77]
-        rgb[y : y + 38, x + width : x + width + length] = [55, 59, 62]
     return rgb, ids
 
 
@@ -21,10 +20,10 @@ def create_app():
     from data_pipeline.labels import CLASS_NAMES
 
     rgb, ids = synthetic()
-    # Rejected roof between two accepted IDs tests stable dropdown mapping.
+    # A third roof provides an off-axis obstacle.
     ids[48:65, 145:168] = 0
     rgb[48:65, 145:168] = [166, 99, 77]
-    image = studio.install(png(Image.fromarray(rgb)), "synthetic-known-shadows.png")
+    image = studio.install(png(Image.fromarray(rgb)), "synthetic-roofs.png")
     state = studio.get(image.id)
     studio.ids = ids
     state.stage = "complete"

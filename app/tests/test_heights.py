@@ -1,7 +1,8 @@
-"""Synthetic geometry with known inputs, independent of the released model."""
+"""Historical reference geometry and independent synthetic height tests."""
 
 import json
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -9,78 +10,6 @@ import pytest
 from app.backend import heights, los, placement
 from app.backend.visibility import Visibility
 from app.tests.browser_fixture import synthetic
-
-
-@pytest.mark.parametrize("rotation", range(4))
-def test_relative_lengths_and_automatic_direction(rotation):
-    rgb, ids = map(lambda a: np.rot90(a, rotation), synthetic())
-    before = rgb.copy(), ids.copy()
-    survey = heights.analyze(rgb, ids)
-    assert survey.direction == pytest.approx((-90 * rotation) % 360)
-    assert sorted(r["length_px"] for r in survey.rows) == [15, 30]
-    assert sorted(r["relative_index"] for r in survey.rows) == [50, 100]
-    assert survey.summary()["estimated"] == 2
-    assert survey.shadow.sum() == 45 * 38
-    assert all("height_m" not in r for r in survey.rows)
-    np.testing.assert_array_equal(rgb, before[0])
-    np.testing.assert_array_equal(ids, before[1])
-
-
-def test_robust_length():
-    rgb, ids = synthetic()
-    rgb[20:23, 85:92] = 200
-    survey = heights.analyze(rgb, ids)
-    assert survey.rows[0]["length_px"] == pytest.approx(30, abs=0.15)
-    assert 30 <= survey.rows[0]["profiles"] <= 35
-
-
-@pytest.mark.parametrize(
-    "problem",
-    [
-        "missing",
-        "direction",
-        "truncated",
-        "overlap",
-        "inconsistent",
-        "short",
-        "fragmented",
-        "vegetation",
-        "roof",
-        "weak",
-        "saturated",
-    ],
-)
-def test_reject_unreliable_shadow(problem):
-    rgb, ids = synthetic()
-    if problem == "missing":
-        rgb[:] = 200
-    elif problem == "direction":
-        rgb[20:58, 62:92] = 200
-        rgb[58:88, 16:62] = 55
-    elif problem == "truncated":
-        rgb[20:58, 92:] = 55
-    elif problem == "overlap":
-        ids[5:20, 75:110] = 0
-    elif problem == "inconsistent":
-        rgb[20:39, 71:92] = 200
-    elif problem == "short":
-        rgb[20:58, 64:92] = 200
-    elif problem == "fragmented":
-        rgb[35:39, 62:92] = 200
-    elif problem == "vegetation":
-        ids[20:58, 62:92] = 1
-    elif problem == "roof":
-        ids[20:58, 62:92] = 0
-    elif problem == "weak":
-        rgb[20:58, 62:92] = 188
-    elif problem == "saturated":
-        rgb[20:58, 62:92] = [2, 65, 4]
-    survey = heights.analyze(rgb, ids)
-    assert survey.summary()["estimated"] == 0
-    assert not survey.shadow.any()
-    assert all(
-        r["relative_index"] is None and r["length_px"] is None for r in survey.rows
-    )
 
 
 def metric(survey, mount=2, receiver=1.5, vegetation=None):
@@ -101,8 +30,8 @@ def profile(height, vegetation=False, host=8):
     labels[1, [0, 5]] = [1, 2]
     if vegetation:
         mask[1, 2] = 1
-    return heights.Survey(
-        mask, labels, None, [{"height_m": host}, {"height_m": height}], None
+    return SimpleNamespace(
+        mask=mask, labels=labels, rows=[{"height_m": host}, {"height_m": height}]
     )
 
 
@@ -136,12 +65,7 @@ def test_missing_elevation_is_transparent_and_json_safe(missing_x):
     assert grid[1, 10] == 3
 
 
-def test_no_synthetic_elevation_from_pixel_lengths():
-    survey = heights.analyze(*synthetic())
-    assert survey.summary()["estimated"] == 2
-    with pytest.raises(TypeError):
-        heights.Geometry(survey)
-
+def test_reference_obstacles_and_endpoint_heights():
     def trace(s, **params):
         return Visibility(s.mask, metric(s, **params)).ray(0, 1, 10, 1)
 
@@ -307,7 +231,7 @@ def test_merged_equal_height_roofs_with_narrow_connection():
     mask[2:13, 1:12] = mask[2:13, 17:28] = 0
     mask[7, 12:17] = 0
     labels = (mask == 0).astype(np.int32)
-    survey = heights.Survey(mask, labels, None, [{"height_m": 12}], None)
+    survey = SimpleNamespace(mask=mask, labels=labels, rows=[{"height_m": 12}])
     geo = metric(survey)
     assert Visibility(mask, geo).ray(5, 7, 31, 7) == 2
 
@@ -316,11 +240,11 @@ def test_suspected_vehicle_is_paving_even_with_a_high_surface():
     ids = np.full((128, 128), 2, np.uint8)
     ids[30:75, 10:50] = 0
     ids[50:56, 67:79] = 0
-    survey = heights.analyze(np.full((128, 128, 3), 130, np.uint8), ids)
-    assert survey.mask[53, 70] == 2 and ids[53, 70] == 0
+    mask = placement.prepare_roofs(ids)[0]
+    assert mask[53, 70] == 2 and ids[53, 70] == 0
     agl = np.where(ids == 0, 12.0, 0.0)
-    geo = heights.Geometry(survey.mask, mount=2, reference=(agl, agl), original=ids)
-    assert Visibility(survey.mask, geo).ray(25, 53, 127, 53) == 0
+    geo = heights.Geometry(mask, mount=2, reference=(agl, agl), original=ids)
+    assert Visibility(mask, geo).ray(25, 53, 127, 53) == 0
 
 
 def test_shared_map_traces_each_target_in_a_coarse_sampling_cell():
@@ -341,26 +265,10 @@ def test_suspected_vehicle_with_mixed_classes_and_spurious_surface():
     ids[50:56, 67:79] = 0
     ids[56:58, 67:79] = 1
     before = ids.copy()
-    survey = heights.analyze(np.full((128, 128, 3), 130, np.uint8), ids)
+    mask = placement.prepare_roofs(ids)[0]
     agl = np.where(ids == 0, 12.0, 0.0)
     agl[56:58, 67:79] = 8
-    geo = heights.Geometry(survey.mask, mount=2, reference=(agl, agl), original=ids)
+    geo = heights.Geometry(mask, mount=2, reference=(agl, agl), original=ids)
     assert np.all(geo.mask[50:58, 67:79] == 2)
     assert Visibility(geo.mask, geo).ray(25, 56, 127, 56) == 0
     np.testing.assert_array_equal(ids, before)
-
-
-def test_relative_roofs_only_and_rejected_audit_rows():
-    rgb, ids = synthetic()
-    ids[48:65, 145:168] = 0
-    survey = heights.analyze(rgb, ids)
-    view = heights.deliver(survey, None, "view", {})
-    audit = json.loads(heights.deliver(survey, None, "json", {})[0])
-    assert [r["id"] for r in view["buildings"]] == [1, 3]
-    assert (
-        len(audit["buildings"]) == 3 and audit["buildings"][1]["relative_index"] is None
-    )
-    roofs, shadows = map(np.asarray, heights.layers(survey))
-    assert np.array_equal(roofs[:, :, 3] > 0, np.isin(survey.labels, [1, 3]))
-    assert np.array_equal(shadows[:, :, 3] > 0, survey.shadow)
-    assert shadows[56, 155, 3] == 0

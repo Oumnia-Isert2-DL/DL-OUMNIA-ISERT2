@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
-import numpy as np
 from fastapi import (
     BackgroundTasks,
     Depends,
@@ -21,11 +20,10 @@ from fastapi import (
     Response,
 )
 from fastapi.responses import FileResponse
-from PIL import Image
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.staticfiles import StaticFiles
 
-from app.backend import density, heights, los, placement
+from app.backend import density, los, placement
 from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio
 from app.backend.schemas import Export, Health, ImageInfo, Status
 from app.backend.science import Science, science
@@ -42,7 +40,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="3.0.4",
+    version="3.0.5",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -90,11 +88,6 @@ def overview():
 @app.get("/api/demo-image")
 def demo_preview():
     return FileResponse(ASSETS / "demo.png")
-
-
-@app.get("/api/dataset/{partition}")
-def dataset_example(partition: Literal["train", "val", "test"]):
-    return FileResponse(ROOT / "docs/data_examples" / (partition + ".png"))
 
 
 @app.get("/api/diagrams/{name}/{fmt}")
@@ -194,12 +187,6 @@ def density_export(
         studio.busy.release()
 
 
-@lru_cache(maxsize=1)
-def survey_for(scene):
-    with Image.open(io.BytesIO(studio.original[1])) as rgb:
-        return heights.analyze(np.asarray(rgb), studio.ids)
-
-
 def geometry_inputs(
     building_height: float = Query(BUILDING_M, gt=0, le=1000, allow_inf_nan=False),
     mount: float = Query(MOUNT_M, gt=0, le=1000, allow_inf_nan=False),
@@ -207,55 +194,6 @@ def geometry_inputs(
     mode: Literal["assumed"] = "assumed",
 ):
     return building_height, mount, receiver
-
-
-@app.get("/api/scenes/{scene}/heights/{kind}")
-def building_heights(
-    scene: str,
-    kind: Literal["view", "inspect", "png", "csv", "json", "zip"],
-    x: int | None = None,
-    y: int | None = None,
-):
-    studio.reserve()
-    try:
-        state = studio.get(scene)
-        if state.stage != "complete" or studio.ids is None:
-            raise HTTPException(409, "Complete segmentation before inspecting heights.")
-        survey = survey_for(scene)
-        if kind == "inspect":
-            if (
-                x is None
-                or y is None
-                or not (0 <= x < state.image.width and 0 <= y < state.image.height)
-            ):
-                raise HTTPException(422, "Select a pixel in the image.")
-            index = int(survey.labels[y, x])
-            if index and survey.rows[index - 1]["relative_index"] is not None:
-                return survey.rows[index - 1]
-            return None
-        product = heights.deliver(
-            survey,
-            studio.original[1],
-            kind,
-            dict(
-                scene=scene,
-                filename=state.image.filename,
-                checkpoint_sha256=state.result.checkpoint_sha256,
-            ),
-        )
-        if kind == "view":
-            return product
-        content, mime = product
-        name = f"{Path(state.image.filename).stem}_heights.{kind}"
-        return Response(
-            content,
-            media_type=mime,
-            headers={
-                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(name)
-            },
-        )
-    finally:
-        studio.busy.release()
 
 
 @app.get("/api/scenes/{scene}/los/{kind}")
@@ -367,7 +305,6 @@ def antenna_placement(
 def install_scene(raw, name):
     image = studio.install(raw, name)
     placement_evaluation.cache_clear()
-    survey_for.cache_clear()
     return image
 
 
@@ -429,7 +366,6 @@ def run(scene: str, tasks: BackgroundTasks) -> Status:
             None,
         )
         placement_evaluation.cache_clear()
-        survey_for.cache_clear()
         tasks.add_task(studio.run, state)
         return state.model_copy()
     except Exception:
@@ -445,7 +381,6 @@ def reset(scene: str):
         studio.status, studio.original, studio.ids = None, (None, b""), None
         studio.reference = None
         placement_evaluation.cache_clear()
-        survey_for.cache_clear()
     finally:
         studio.busy.release()
     return Response(status_code=204)
@@ -459,7 +394,8 @@ def export(
     visible: int = Query(7, ge=0, le=7),
     download: bool = True,
 ):
-    studio.reserve(timeout=2 if kind == "color" and not download else 0)
+    # A preview can arrive behind the first LoS request while Numba compiles.
+    studio.reserve(timeout=30 if kind == "color" and not download else 0)
     try:
         content, name, mime = studio.export(studio.get(scene), kind, opacity, visible)
         headers = (
