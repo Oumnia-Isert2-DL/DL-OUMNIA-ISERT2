@@ -43,7 +43,6 @@ def check_assumed_upload(path, ids):
     """Independent endpoint changes on a segmented 301 x 187 RGB crop."""
     assert ids[51, 176] == 0 and ids[13, 11] == 2
     observer = "x=176&y=51"
-    positions = []
     for mount, receiver, expected in [(10, 1.5, 2), (30, 1.5, 0), (10, 10, 0)]:
         settings = f"mode=assumed&building_height=12&mount={mount}&receiver={receiver}"
         params = f"{settings}&{observer}"
@@ -72,39 +71,48 @@ def check_assumed_upload(path, ids):
             row = next(csv.DictReader(io.StringIO(z.read("statistics.csv").decode())))
             assert row["elevation_basis"] == "assumed"
             assert float(row["receiver_m"]) == receiver
-        with zipfile.ZipFile(
-            io.BytesIO(call(path + "/placement/zip?" + settings))
-        ) as z:
-            meta = json.loads(z.read("antenna-placement.json"))
-            assert meta["geometry"] == geometry
-            site = meta["recommendation"]
-            x, y = site["x"], site["y"]
-            positions.append((x, y))
-            row = next(
-                csv.DictReader(io.StringIO(z.read("antenna-placement.csv").decode()))
-            )
-            assert row["elevation_basis"] == "assumed"
-            assert float(row["mount_m"]) == mount
-            assert float(row["assumed_building_height_m"]) == 12
-            binary = z.read("rooftop-los.png")
-            assert binary == call(path + f"/los/map?{settings}&x={x}&y={y}")
-            for name in ("antenna-placement.png", "rooftop-los.png"):
-                with Image.open(io.BytesIO(z.read(name))) as png:
-                    assert json.loads(png.info["geometry"]) == geometry
-    assert positions[1] != positions[0] and positions[2] != positions[0]
-    # Returning to 2D must clear all metric information.
-    flat = js(path + f"/los/ray?{observer}&tx=11&ty=13&mode=2d")
-    assert flat["elevation"] is None and flat["geometry"]["mode"] == "2d"
     invalid = [
         f"{field}={value}"
         for field in ("mount", "receiver", "building_height")
         for value in ("", "abc", "-1", "0", "1001", "nan", "inf", "-inf")
     ]
     for endpoint in ("/placement/json?", f"/los/json?{observer}&"):
-        for bad in [*invalid, "mode=2d&building_height=12"]:
+        for bad in [*invalid, "mode=2d", "mode=height", "mode=auto"]:
             with pytest.raises(urllib.error.HTTPError) as error:
                 call(path + endpoint + bad)
             assert error.value.code == 422
+
+
+def check_historical_reference(ids):
+    """Reproduce the V3.0.3 evidence independently of the active endpoints."""
+    from app.backend import elevation, heights, los, placement
+
+    pair = elevation.load(True, ASSETS.parent / "reference" / elevation.CACHE.name)
+    assert pair is not None
+    mask = placement.prepare_roofs(ids)[0]
+    ref = heights.Geometry(mask, pair, original=ids)
+    historical = placement.evaluate(ids, ref)
+    site = historical["recommendation"]
+    assert (site["x"], site["y"], site["clear_rays"]) == (161, 252, 171)
+    assert round(site["los_fraction"] * 100, 2) == 85.07
+    assert round(site["score"], 2) == 77.68
+    lower = placement.evaluate(
+        ids, heights.Geometry(mask, pair, mount=2, original=ids)
+    )["recommendation"]
+    assert (lower["x"], lower["y"], lower["clear_rays"]) == (160, 251, 167)
+    for tx, ty in [(60, 450), (385, 230), (418, 232), (325, 418), (356, 418)]:
+        assert (
+            los.inspect_ray(ref.mask, 60, 319, tx, ty, 725, ref)["classification"]
+            == "Clear"
+        )
+    for tx, ty, kind in [(4, 0, 0), (46, 15, 1)]:
+        ray = los.inspect_ray(ref.mask, 161, 252, tx, ty, 725, ref)
+        hit = ray["elevation"]["first_hit"]
+        assert hit["class_id"] == kind and hit["surface_m"] >= hit["ray_m"]
+        assert ray["elevation"]["tx_m"] == pytest.approx(56.44)
+        assert hit["ray_m"] == pytest.approx(
+            56.44 + (ray["elevation"]["rx_m"] - 56.44) * hit["t"]
+        )
 
 
 def test_science_and_demo():
@@ -175,19 +183,48 @@ def test_live_upload_to_all_exports(size):
     if site:
         x, y = site["x"], site["y"]
         assert ids[y, x] == 0
-        assert site["score"] == pytest.approx(
-            100
-            * (
-                0.75
-                * site["clear_rays"]
-                / (site["total_rays"] - site["unassessed_rays"])
-                + 0.25 * (1 - placement["density_fraction"])
-            )
-        )
+        assert site["effective_tx_m"] == 25 and "score" not in site
+        assert placement["geometry"]["method"] == "paved-barycenter"
+        assert placement["geometry"]["mode"] == "assumed"
         assert placement["map"].startswith("data:image/png;base64,")
-        print(
-            f"Rooftop ({x}, {y}), {site['total_rays']} rays, {placement['seconds']:.3f} s"
+        with zipfile.ZipFile(io.BytesIO(call(path + "/placement/zip"))) as z:
+            assert (
+                json.loads(z.read("antenna-placement.json"))["recommendation"] == site
+            )
+            row = next(
+                csv.DictReader(io.StringIO(z.read("antenna-placement.csv").decode()))
+            )
+            assert float(row["distance_px"]) == site["distance_px"]
+            assert float(row["assumed_building_height_m"]) == 15
+            assert not raster(z.read("rooftop-clearance.png")).any()
+            for name in ("antenna-placement.png", "rooftop-clearance.png"):
+                with Image.open(io.BytesIO(z.read(name))) as png:
+                    assert json.loads(png.info["geometry"]) == placement["geometry"]
+        params = f"?x={x}&y={y}"
+        # Loading the mask and tracing the first point can overlap in the browser.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            preview = pool.submit(call, path + "/exports/color?download=false")
+            default = js(path + "/los/json" + params)
+            assert preview.result() == artifacts["color"]
+        assert default["geometry"]["mode"] == "assumed"
+        assert default["geometry"]["building_height"] == 15
+        assert default["effective_tx_m"] == 25
+        assert (
+            default["geometry"]["mount"] == 10
+            and default["geometry"]["receiver"] == 1.5
         )
+        assert (
+            js(path + "/los/json" + params + "&building_height=8")["effective_tx_m"]
+            == 18
+        )
+        assert (
+            js(path + "/los/json" + params + "&receiver=20&mount=20")["clear_fraction"]
+            == 1
+        )
+        with pytest.raises(urllib.error.HTTPError) as error:
+            call(path + "/placement/json?mount=2")
+        assert error.value.code == 422
+        assert js(path + "/placement/json")["recommendation"] == site
     if size == (512, 512):
         assert site and placement["suppressed_pixels"] > 0
         survey = js(path + "/heights/view")
@@ -207,81 +244,9 @@ def test_live_upload_to_all_exports(size):
             assert not raster(z.read("shadows.png"))[:, :, 3].any()
             assert len(z.read("heights.csv").splitlines()) == 12
         assert scene["potsdam_demo"]
-        flat = js(path + "/placement/json?mode=2d")
-        assert flat["geometry"]["mode"] == "2d"
-        assert flat["suppressed_pixels"] <= placement["suppressed_pixels"]
-        if scene["reference_available"]:
-            assert placement["geometry"]["source"] == "reference"
-            assert placement["geometry"]["elevation_basis"] == "measured"
-            with pytest.raises(urllib.error.HTTPError) as error:
-                call(path + "/placement/json?mode=assumed&building_height=12")
-            assert error.value.code == 422
-            assert placement["comparison_2d"] == flat["recommendation"]
-            assert site["unassessed_rays"] == 0
-            assert site["clear_rays"] + site["obstructed_rays"] == site["total_rays"]
-            assert (x, y) == (161, 252)
-            assert (
-                placement["geometry"]["mount"] == 10
-                and placement["geometry"]["receiver"] == 1.5
-            )
-            previous = js(path + "/placement/json?mount=2")["recommendation"]
-            assert (previous["x"], previous["y"], previous["clear_rays"]) == (
-                160,
-                251,
-                167,
-            )
-            assert site["clear_rays"] == 171
-            with zipfile.ZipFile(io.BytesIO(call(path + "/placement/zip"))) as exported:
-                binary = raster(exported.read("rooftop-los.png"))
-                assert set(np.unique(binary)) == {0, 2, 3}
-                standalone = raster(call(path + f"/los/map?x={x}&y={y}"))
-                np.testing.assert_array_equal(binary, standalone)
-                row = next(
-                    csv.DictReader(
-                        io.StringIO(exported.read("antenna-placement.csv").decode())
-                    )
-                )
-                assert int(row["clear_rays"]) == site["clear_rays"]
-                assert row["elevation_basis"] == "measured"
-                assert (
-                    json.loads(exported.read("antenna-placement.json"))[
-                        "recommendation"
-                    ]
-                    == site
-                )
-            assert site["total_rays"] == flat["recommendation"]["total_rays"]
-            # Old eave/re-entry and car hits are now clear in both viewers.
-            for tx, ty in [(60, 450), (385, 230), (418, 232), (325, 418), (356, 418)]:
-                ray = js(
-                    path + f"/los/ray?mode=height&x=60&y=319&tx={tx}&ty={ty}&radius=725"
-                )
-                assert ray["classification"] == "Clear", ray["elevation"]
-            for tx, ty, kind in [(4, 0, 0), (46, 15, 1)]:
-                ray = js(
-                    path
-                    + f"/los/ray?mode=height&x={x}&y={y}&tx={tx}&ty={ty}&radius=725"
-                )
-                hit = ray["elevation"]["first_hit"]
-                assert binary[ty, tx] == 2 and hit["class_id"] == kind
-                assert hit["surface_m"] >= hit["ray_m"]
-                assert ray["elevation"]["tx_m"] == pytest.approx(56.44)
-                assert hit["ray_m"] == pytest.approx(
-                    56.44 + (ray["elevation"]["rx_m"] - 56.44) * hit["t"]
-                )
-        else:
-            assert placement["geometry"]["mode"] == "assumed"
-            assert placement["comparison_2d"] == flat["recommendation"]
-        with pytest.raises(urllib.error.HTTPError) as removed:
-            call(path + "/placement/json?mode=scenario&building=10")
-        assert removed.value.code == 422
-        assert np.all(ids[y - 8 : y + 9, x - 8 : x + 9] == 0)
+        check_historical_reference(ids)
         assert call(path + "/exports/raw") == artifacts["raw"]
     elif size == (301, 187):
-        assert placement["geometry"]["mode"] == "assumed"
-        assert placement["geometry"]["building_height"] == 10
-        assert placement["geometry"]["mount"] == 10
-        assert placement["geometry"]["receiver"] == 1.5
-        assert js(path + "/los/json?x=176&y=51")["geometry"] == placement["geometry"]
         check_assumed_upload(path, ids)
         assert call(path + "/exports/raw") == artifacts["raw"]
     elif size == (61, 49):

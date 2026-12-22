@@ -29,7 +29,7 @@ from app.backend import density, heights, los, placement
 from app.backend.inference import ASSETS, MAX_BYTES, ROOT, Studio
 from app.backend.schemas import Export, Health, ImageInfo, Status
 from app.backend.science import Science, science
-from app.backend.visibility import AssumedGeometry
+from app.backend.visibility import BUILDING_M, MOUNT_M, RECEIVER_M, AssumedGeometry
 
 studio = Studio()
 
@@ -42,7 +42,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="3.0.3",
+    version="3.0.4",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
@@ -201,37 +201,12 @@ def survey_for(scene):
 
 
 def geometry_inputs(
-    mode: Literal["2d", "height", "auto", "assumed"] = "auto",
-    mount: float = Query(10, gt=0, le=1000, allow_inf_nan=False),
-    receiver: float = Query(1.5, gt=0, le=1000, allow_inf_nan=False),
-    building_height: float | None = Query(None, gt=0, le=1000, allow_inf_nan=False),
+    building_height: float = Query(BUILDING_M, gt=0, le=1000, allow_inf_nan=False),
+    mount: float = Query(MOUNT_M, gt=0, le=1000, allow_inf_nan=False),
+    receiver: float = Query(RECEIVER_M, gt=0, le=1000, allow_inf_nan=False),
+    mode: Literal["assumed"] = "assumed",
 ):
-    if mode in ("2d", "height") and building_height is not None:
-        raise HTTPException(422, "Building height applies only to assumed elevations.")
-    return mode, mount, receiver, building_height
-
-
-def geometry_for(params):
-    mode, mount, receiver, building_height = params
-    if mode == "2d":
-        return None
-    if studio.reference is not None:
-        if mode == "assumed" or building_height is not None:
-            raise HTTPException(
-                422, "This image has verified elevations. Use auto or 2D."
-            )
-        mask = placement.prepare_roofs(studio.ids)[0]
-        return heights.Geometry(
-            mask, studio.reference, mount, receiver, original=studio.ids
-        )
-    if mode == "height":  # Legacy request for verified elevations only
-        return None
-    mask = placement.obstruction_mask(
-        studio.ids, placement.prepare_roofs(studio.ids)[0]
-    )
-    return AssumedGeometry(
-        mask, 10 if building_height is None else building_height, mount, receiver
-    )
+    return building_height, mount, receiver
 
 
 @app.get("/api/scenes/{scene}/heights/{kind}")
@@ -296,13 +271,17 @@ def line_of_sight(
     params=Depends(geometry_inputs),
     opacity: float = Query(0.65, ge=0, le=1),
 ):
-    """Trace the same native binary rays as placement from a roof or paved observer."""
-    studio.reserve()
+    """Trace geometric rays from a roof or paved observer on flat terrain."""
+    # A first click can arrive while the semantic preview is still encoding.
+    studio.reserve(timeout=2)
     try:
         state = studio.get(scene)
         if state.stage != "complete" or studio.ids is None:
             raise HTTPException(409, "Complete segmentation before tracing.")
-        geometry = geometry_for(params)
+        mask = placement.obstruction_mask(
+            studio.ids, placement.roof_regions(studio.ids)[0]
+        )
+        geometry = AssumedGeometry(mask, *params)
         h, w = studio.ids.shape
         if radius is None:
             radius = math.ceil(math.hypot(w, h))
@@ -313,13 +292,6 @@ def line_of_sight(
                 > los.MAX_VISITS
             ):
                 step *= 2
-        mask = (
-            geometry.mask
-            if geometry
-            else placement.obstruction_mask(
-                studio.ids, placement.prepare_roofs(studio.ids)[0]
-            )
-        )
         if kind == "ray":
             if tx is None or ty is None:
                 raise HTTPException(422, "Supply both target coordinates.")
@@ -349,42 +321,26 @@ def line_of_sight(
         studio.busy.release()
 
 
-@lru_cache(maxsize=2)
-def placement_evaluation(scene, params):
-    # Cache both modes for comparison. The caller validates the scene
-    # under the operation lock, including on a cache hit.
-    if params is None:
-        return placement.evaluate(studio.ids)
-    geometry = geometry_for(params)
-    result = placement.evaluate(studio.ids, geometry) if geometry else None
-    if result is None or result["all_uncertain"]:
-        fallback = placement_evaluation(scene, None).copy()
-        fallback["fallback_reason"] = (
-            "All sampled rays have unknown elevations."
-            if result
-            else "Verified metric elevations unavailable."
-        )
-        return fallback
-    if result["recommendation"]:
-        result["comparison_2d"] = placement_evaluation(scene, None)["recommendation"]
-    return result
+@lru_cache(maxsize=1)
+def placement_evaluation(scene):
+    # Called under the operation lock, after validating the scene ID.
+    return placement.automatic(studio.ids)
 
 
 @app.get("/api/scenes/{scene}/placement/{kind}")
 def antenna_placement(
     scene: str,
     kind: Literal["view", "png", "json", "csv", "zip"],
-    params=Depends(geometry_inputs),
+    request: Request,
 ):
+    if request.query_params:
+        raise HTTPException(422, "Automatic placement uses fixed heights.")
     studio.reserve()
     try:
         state = studio.get(scene)
         if state.stage != "complete" or studio.ids is None:
             raise HTTPException(409, "Complete segmentation before rooftop placement.")
-        mode = params[0] or "auto"
-        key = None if mode == "2d" else (mode, *params[1:])
-        result = placement_evaluation(scene, key).copy()
-        result["requested_mode"] = mode
+        result = placement_evaluation(scene).copy()
         result.update(
             scene=scene,
             filename=state.image.filename,
@@ -503,7 +459,7 @@ def export(
     visible: int = Query(7, ge=0, le=7),
     download: bool = True,
 ):
-    studio.reserve()
+    studio.reserve(timeout=2 if kind == "color" and not download else 0)
     try:
         content, name, mime = studio.export(studio.get(scene), kind, opacity, visible)
         headers = (

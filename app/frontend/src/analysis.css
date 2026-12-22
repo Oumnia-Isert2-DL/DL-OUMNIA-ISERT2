@@ -576,17 +576,6 @@
 .rooftop .map-frame:fullscreen .map-surface {
   height: 100vh;
 }
-.rooftop .los-legend {
-  margin-top: 0.85rem;
-  gap: 0.6rem 1rem;
-}
-.rooftop-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #c3d2e7;
-  font-size: 0.8rem;
-}
 .antenna-pin {
   filter: drop-shadow(0 2px 3px #05152fa6);
 }
@@ -640,19 +629,6 @@
   color: #ff8989;
 }
 
-.advanced {
-  margin: 0 0 18px;
-}
-.advanced summary {
-  cursor: pointer;
-  color: #91bcff;
-  font-size: 14px;
-  width: fit-content;
-}
-.advanced[open] summary {
-  margin-bottom: 12px;
-}
-
 .geo-layout.single-map {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -674,23 +650,8 @@
 .vertical-settings input[aria-invalid="true"] {
   border-color: #efa35d;
 }
-.geometry-summary {
-  display: flex;
-  gap: 0.5rem 1.25rem;
-  align-items: baseline;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-.geometry-summary .advanced,
-.geometry-summary .height-note,
 .single-map .card-head .links {
   margin: 0;
-}
-.geometry-summary:has(details[open]) {
-  display: block;
-}
-.geometry-summary .advanced[open] {
-  margin-top: 0.6rem;
 }
 .ray-breakdown {
   line-height: 1.55;

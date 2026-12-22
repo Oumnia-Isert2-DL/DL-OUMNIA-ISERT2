@@ -1,4 +1,4 @@
-"""Automatic 2D and height-aware rooftop screening on native semantic IDs."""
+"""Automatic rooftop placement and historical visibility-based evaluation."""
 
 import base64
 import csv
@@ -17,6 +17,7 @@ from app.backend.visibility import (
     BLOCKED,
     CLEAR,
     UNASSESSED,
+    AssumedGeometry,
     Visibility,
     elevation_columns,
     method,
@@ -83,7 +84,7 @@ def suspected_transient(ids, labels, section, label, region, depth, scale):
     return (context == 2).mean() >= 0.8 and (context == 0).mean() <= 0.05
 
 
-def prepare_roofs(ids):
+def roof_regions(ids):
     """Return an independent analysis mask, eligible roof cores and interior depths."""
     scale = max(0.5, math.sqrt(ids.size) / 512)
     mask = ids.copy()
@@ -105,7 +106,13 @@ def prepare_roofs(ids):
             clearance = max(9 * scale, 0.38 * peak)
             eligible[section] |= region & (distance >= clearance)
     # Label cores separately so a thin bridge never hides a second usable roof.
-    cores, _, sections = components(eligible, 48 * scale**2)
+    cores, _, _ = components(eligible, 48 * scale**2)
+    return mask, cores, depth
+
+
+def prepare_roofs(ids):
+    mask, cores, depth = roof_regions(ids)
+    sections = ndimage.find_objects(cores)
     seeds = []
     for label, section in enumerate(sections, 1):
         interior = np.where(cores[section] == label, depth[section], 0)
@@ -264,8 +271,7 @@ def visibility_map(engine, site):
     ).decode("ascii")
 
 
-def evaluate(ids, geometry=None):
-    start = time.perf_counter()
+def validate_mask(ids):
     if (
         not isinstance(ids, np.ndarray)
         or ids.ndim != 2
@@ -275,6 +281,94 @@ def evaluate(ids, geometry=None):
         or ids.max() > 2
     ):
         raise ValueError("Expected a nonempty native 2D mask with class IDs 0, 1, 2.")
+
+
+def nearest_roof(eligible, depth, paved):
+    """Minimize squared distance over all eligible pixels, with exact integer ties."""
+    h, w = paved.shape
+    count = int(paved.sum())
+    if count:
+        sx = int(paved.sum(axis=0) @ np.arange(w, dtype=np.int64))
+        sy = int(paved.sum(axis=1) @ np.arange(h, dtype=np.int64))
+        divisor = count
+    else:
+        sx, sy, divisor = w - 1, h - 1, 2
+    cx, cy = sx / divisor, sy / divisor
+    best = None
+    # Drop the constant term of divisor * J. Row-wise evaluation bounds memory
+    # even for a single roof occupying the entire image.
+    for y in np.flatnonzero(eligible.any(axis=1)):
+        x = np.flatnonzero(eligible[y])
+        costs = divisor * (x * x + y * y) - 2 * (sx * x + sy * y)
+        lowest = costs.min()
+        for col in x[costs == lowest]:
+            key = (lowest, -depth[y, col], int(y), int(col))
+            if best is None or key < best:
+                best = key
+    if best is None:
+        return None
+    _, neg_depth, y, x = best
+    return dict(
+        x=x,
+        y=y,
+        center_x=cx,
+        center_y=cy,
+        center_source="paved_barycenter" if count else "image_center",
+        paved_pixels=count,
+        distance_px=math.hypot(x - cx, y - cy),
+        roof_clearance_px=float(-neg_depth),
+    )
+
+
+def clearance_map(surface, tx_m):
+    """Per-pixel comparison to the antenna elevation, independent of receiver rays."""
+    result = np.full(surface.shape, UNASSESSED, dtype=np.uint8)
+    valid = np.isfinite(surface)
+    result[valid] = np.where(surface[valid] < tx_m, CLEAR, BLOCKED)
+    return result
+
+
+def automatic(ids):
+    """Fixed 15 m roofs and 10 m mount. Only the LoS viewer accepts edits."""
+    start = time.perf_counter()
+    validate_mask(ids)
+    filtered, cores, depth = roof_regions(ids)
+    mask = obstruction_mask(ids, filtered)
+    # Suppression can remove obstacles, but cannot add artificial service demand.
+    site = nearest_roof((cores > 0) & (mask == 0), depth, ids == 2)
+    scenario = AssumedGeometry(mask)
+    settings = {
+        **scenario.settings,
+        "elevation_basis": "assumed",
+        "method": "paved-barycenter",
+        "overlay": "estimated-obstacle-clearance",
+    }
+    overlay = None
+    if site:
+        tx_m = float(scenario.surface[site["y"], site["x"]]) + scenario.mount
+        site["effective_tx_m"] = tx_m
+        settings["effective_tx_m"] = tx_m
+        pixels = clearance_map(scenario.surface, tx_m)
+        overlay = "data:image/png;base64," + base64.b64encode(
+            los.png(los.render(pixels), settings)
+        ).decode("ascii")
+    return dict(
+        width=ids.shape[1],
+        height=ids.shape[0],
+        recommendation=site,
+        suppressed_pixels=int(np.count_nonzero(mask != ids)),
+        geometry=settings,
+        message=None if site else "No valid rooftop found.",
+        map=overlay,
+        seconds=time.perf_counter() - start,
+        interpretation="Geometric rooftop recommendation. Estimated obstacle clearance compares each modeled surface to the antenna height. It does not establish geometric LoS or RF coverage.",
+    )
+
+
+def evaluate(ids, geometry=None):
+    """Historical V3.0.3 scoring, kept for reproducibility outside the Studio UI."""
+    start = time.perf_counter()
+    validate_mask(ids)
     mask, cores, seeds = prepare_roofs(ids)
     mask = geometry.mask if geometry else obstruction_mask(ids, mask)
     cores[mask != 0] = 0
@@ -336,6 +430,7 @@ def evaluate(ids, geometry=None):
 
 def export(result, original, kind):
     site = result["recommendation"]
+    automatic_site = result["geometry"]["method"] == "paved-barycenter"
 
     def artifact(key):
         if key == "json":
@@ -345,7 +440,10 @@ def export(result, original, kind):
         if key == "csv":
             buf = io.StringIO(newline="")
             fields = elevation_columns(result["geometry"])
-            writer = csv.DictWriter(buf, fieldnames=(*FIELDS, *fields))
+            if automatic_site:
+                fields["method"] = result["geometry"]["method"]
+            columns = tuple(site or ("x", "y")) if automatic_site else FIELDS
+            writer = csv.DictWriter(buf, fieldnames=(*columns, *fields))
             writer.writeheader()
             if site:
                 writer.writerow({**site, **fields})
@@ -377,5 +475,8 @@ def export(result, original, kind):
         for key in ("png", "csv", "json"):
             z.writestr("antenna-placement." + key, artifact(key)[0])
         if site:
-            z.writestr("rooftop-los.png", base64.b64decode(result["map"].split(",")[1]))
+            z.writestr(
+                "rooftop-clearance.png" if automatic_site else "rooftop-los.png",
+                base64.b64decode(result["map"].split(",")[1]),
+            )
     return buf.getvalue(), "application/zip"

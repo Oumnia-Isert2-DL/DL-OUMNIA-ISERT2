@@ -28,7 +28,6 @@ test("nine local pages and real upload through export", async ({
         "segmentation",
         "architecture",
         "dataset",
-        "fallback",
         "workflow",
         "toolchain",
         "analytics",
@@ -36,8 +35,6 @@ test("nine local pages and real upload through export", async ({
         "los",
         "placement",
         "heights",
-        "height-aware",
-        "reference-ray",
         "synthetic-heights",
       ].includes(name)
     )
@@ -58,7 +55,6 @@ test("nine local pages and real upload through export", async ({
         "segmentation",
         "architecture",
         "dataset",
-        "fallback",
         "workflow",
         "toolchain",
         "analytics",
@@ -66,8 +62,6 @@ test("nine local pages and real upload through export", async ({
         "density",
         "placement",
         "heights",
-        "height-aware",
-        "reference-ray",
         "synthetic-heights",
       ].includes(name),
       animations: "disabled",
@@ -128,50 +122,32 @@ test("nine local pages and real upload through export", async ({
   await expect(page.getByLabel("Detected shadow layer")).toHaveCount(0);
   await expect(page.getByLabel("Building height layer")).toBeVisible();
   await nav("Antenna Placement");
-  await expect(
-    page.getByText(
-      /Assumed heights · Buildings 10 m · Mount 10 m · Receiver 1.5 m/,
-    ),
-  ).toBeVisible();
-  const advanced = page.locator("main details.advanced:visible");
   const runPlacement = page.getByRole("button", { name: "Run placement" });
-  await expect(advanced).not.toHaveAttribute("open", "");
+  const noPlacementSettings = async () => {
+    await expect(page.getByText("Advanced Settings")).toHaveCount(0);
+    await expect(page.getByRole("spinbutton")).toHaveCount(0);
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+  };
+  await noPlacementSettings();
   await runPlacement.click();
-  await expect(
-    page.getByRole("table", { name: "Mode comparison" }),
-  ).toContainText("Assumed heights", { timeout: 30000 });
-  await advanced.locator("summary").click();
-  const mode = advanced.getByLabel("Analysis mode");
-  const building = advanced.getByLabel("Assumed building height (m)");
-  const mount = advanced.getByLabel("Mount above base (m)");
-  const receiver = advanced.getByLabel("Receiver height above ground (m)");
-  for (const field of [mount, receiver, building]) {
-    const previous = await field.inputValue();
-    for (const bad of ["", "-1", "0", "1001"]) {
-      await field.fill(bad);
-      await expect(runPlacement).toBeDisabled();
-      await expect(
-        page.locator('[aria-label="Best rooftop antenna"]'),
-      ).toHaveCount(0);
-    }
-    await field.fill(previous);
-  }
-  await mode.selectOption("2d");
-  await expect(building).toHaveCount(0);
-  await expect(page.getByText("2D · Building footprints")).toBeVisible();
-  await advanced.locator("summary").click();
-  await page.getByRole("button", { name: "Run placement" }).click();
-  await expect(page.locator('[aria-label="Best rooftop antenna"]')).toHaveCount(
-    1,
-    { timeout: 30000 },
-  );
-  await expect(
-    page.getByRole("table", { name: "Mode comparison" }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByText(/Clear rays ·/).filter({ visible: true }),
-  ).toBeVisible();
-  await shot("fallback");
+  await expect(page.getByLabel("Best rooftop antenna")).toHaveCount(1);
+  await expect(page.getByText("25 m", { exact: true })).toBeVisible();
+  await nav("Line of Sight");
+  const building = page.getByLabel("Building height (m)", { exact: true });
+  const mount = page.getByLabel("Mount above base — Tx (m)");
+  const receiver = page.getByLabel("Receiver height — Rx (m)");
+  const defaults = async () => {
+    await expect(page.getByRole("spinbutton")).toHaveCount(3);
+    await expect(page.getByText("Advanced Settings")).toHaveCount(0);
+    await expect(page.getByLabel("Analysis mode")).toHaveCount(0);
+    await expect(
+      page.getByText("Height-aware · Assumed building heights"),
+    ).toBeVisible();
+    await expect(building).toHaveValue("15");
+    await expect(mount).toHaveValue("10");
+    await expect(receiver).toHaveValue("1.5");
+  };
+  await defaults();
   const viewport = page.getByRole("img", { name: "Interactive LoS map" });
   const clickPixel = async (x: number, y: number) => {
     const pos = await viewport.evaluate(
@@ -186,27 +162,33 @@ test("nine local pages and real upload through export", async ({
     );
     await page.mouse.click(pos[0], pos[1]);
   };
-  await advanced.locator("summary").click();
-  await mode.selectOption("assumed");
-  await building.fill("5");
-  await runPlacement.click();
-  await expect(page.locator('[aria-label="Best rooftop antenna"]')).toHaveCount(
-    1,
-  );
-  await nav("Line of Sight");
-  await advanced.locator("summary").click();
-  await expect(building).toHaveValue("5");
   await viewport.scrollIntoViewIfNeeded();
   await clickPixel(7, 39);
   await expect(page.getByLabel("Sampled visibility")).toBeVisible();
   await clickPixel(83, 39);
   const decision = page.locator(".ray-info h3");
   await expect(decision).toHaveText("Obstructed");
+  await expect(
+    page.getByText("Effective transmitter height: 10 m"),
+  ).toBeVisible();
+  for (const field of [mount, receiver, building]) {
+    const previous = await field.inputValue();
+    for (const bad of ["", "-1", "0", "1001"]) {
+      await field.fill(bad);
+      await expect(
+        page.getByRole("button", { name: "Recalculate" }),
+      ).toBeDisabled();
+      await expect(page.getByRole("alert")).toBeVisible();
+    }
+    await field.fill(previous);
+  }
   for (const [field, value, expected] of [
-    [mount, "30", "Clear"],
+    [mount, "20", "Obstructed"],
+    [receiver, "20", "Clear"],
+    [building, "21", "Obstructed"],
+    [building, "5", "Clear"],
+    [receiver, "1.5", "Clear"],
     [mount, "10", "Obstructed"],
-    [receiver, "12", "Clear"],
-    [building, "15", "Obstructed"],
   ] as const) {
     await field.fill(value);
     await expect(page.getByRole("link", { name: "LoS PNG" })).toHaveCount(0);
@@ -302,8 +284,10 @@ test("nine local pages and real upload through export", async ({
   await expect(
     page.getByRole("heading", { name: "Selected zone · R1C1" }),
   ).toBeVisible();
-  await page.getByLabel("Sort cells").selectOption("Highest first");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: /Grid.cell statistics/i }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Sort cells")).toHaveCount(0);
   const dz = page.waitForEvent("download");
   await page.getByRole("link", { name: "ZIP", exact: true }).click();
   expect((await dz).suggestedFilename()).toMatch(/density_64_zip/);
@@ -316,6 +300,7 @@ test("nine local pages and real upload through export", async ({
   ).toBeVisible();
   await shot("density");
   await page.getByRole("button", { name: "Analyze line of sight" }).click();
+  await defaults();
   const observer = await page.evaluate(async (id) => {
     const image = new Image();
     image.src = "/api/scenes/" + id + "/exports/raw?download=false";
@@ -376,28 +361,23 @@ test("nine local pages and real upload through export", async ({
   await checkAlignment();
   await clickPixel(observer[0] + 65, observer[1] + 30);
   await expect(page.getByText(/Exact ray to/)).toBeVisible();
+  await expect(page.getByText("Tx: 10 m above base")).toBeVisible();
+  await expect(page.getByText("Rx: 1.5 m above ground")).toBeVisible();
+  await expect(
+    page.getByText("Effective transmitter height: 10 m"),
+  ).toBeVisible();
   await shot("los");
+
   const losFile = page.waitForEvent("download");
   await page.getByRole("link", { name: "ZIP", exact: true }).click();
   expect((await losFile).suggestedFilename()).toBe("demo_los_zip.zip");
   expect(runs).toBe(1);
+  await building.fill("23");
+  await mount.fill("4");
   await nav("Antenna Placement");
-  const hasRef = current.image.reference_available;
-  if (hasRef) {
-    const settings = page.locator("main details.advanced:visible");
-    await expect(settings).not.toHaveAttribute("open", "");
-    await settings.locator("summary").click();
-    await expect(
-      settings.getByLabel("Assumed building height (m)"),
-    ).toHaveCount(0);
-    await expect(settings.getByLabel("Mount above base (m)")).toHaveValue("10");
-    await expect(
-      settings.getByLabel("Receiver height above ground (m)"),
-    ).toHaveValue("1.5");
-    await settings.locator("summary").click();
-  }
+  await noPlacementSettings();
   const placementResponse = page.waitForResponse((r) =>
-    r.url().includes("/placement/view?mode=auto"),
+    r.url().includes("/placement/view"),
   );
   await page.getByRole("button", { name: "Run placement" }).click();
   const { recommendation } = await (await placementResponse).json();
@@ -446,21 +426,26 @@ test("nine local pages and real upload through export", async ({
       .toBe(true);
   };
   await checkMarker();
-  const overlay = page.locator('[aria-label="Full-image probable LoS"]');
+  const overlay = page.locator('[aria-label="Full-image obstacle clearance"]');
   await expect(overlay).toBeVisible();
   await expect(overlay).not.toHaveAttribute("clip-path", /.+/);
   const rooftop = page.locator(".rooftop");
   await expect(
     rooftop.locator(
-      "table:not([aria-label='Mode comparison']), input[type=number], input[type=range], [data-site-rank]",
+      "table, input[type=number], input[type=range], [data-site-rank]",
     ),
   ).toHaveCount(0);
   await expect(
     rooftop.getByRole("button", { name: /vehicle|candidate|undo|clear/i }),
   ).toHaveCount(0);
-  await expect(rooftop.getByRole("checkbox")).toHaveCount(1);
+  await expect(rooftop.getByRole("checkbox")).toHaveCount(0);
   await expect(rooftop.locator(".kpi-strip strong")).toHaveCount(4);
-  await expect(rooftop.getByText("Weighted obstacle density")).toBeVisible();
+  await expect(rooftop.getByText("Distance to paved barycenter")).toBeVisible();
+  await expect(rooftop.getByText("Estimated obstacle clearance")).toBeVisible();
+  await expect(rooftop.getByText("25 m", { exact: true })).toBeVisible();
+  await expect(
+    rooftop.getByText(/suitability score|clear visibility/i),
+  ).toHaveCount(0);
   await expect(rooftop.getByText("Recommended position (x, y)")).toBeVisible();
   await rooftop.getByRole("button", { name: "Zoom in" }).click();
   await checkMarker();
@@ -485,12 +470,6 @@ test("nine local pages and real upload through export", async ({
     .toBe(true);
   await checkMarker();
   await page.evaluate(() => document.exitFullscreen());
-  await page.getByRole("checkbox", { name: "Show probable LoS" }).uncheck();
-  await expect(overlay).toHaveCount(0);
-  await checkMarker();
-  await page.getByRole("checkbox", { name: "Show probable LoS" }).check();
-  await expect(overlay).toBeVisible();
-  await checkMarker();
   await page.setViewportSize({ width: 390, height: 844 });
   await checkMarker();
   expect(
@@ -525,70 +504,30 @@ test("nine local pages and real upload through export", async ({
   expect((await heightFile).suggestedFilename()).toBe("demo_heights.zip");
   await nav("Antenna Placement");
   const verticalResponse = page.waitForResponse((r) =>
-    r.url().includes("/placement/view?mode=auto"),
+    r.url().includes("/placement/view"),
   );
   await page.getByRole("button", { name: "Run placement" }).click();
   const vertical = await (await verticalResponse).json();
-  if (hasRef) {
-    expect(vertical.geometry.source).toBe("reference");
-    expect(vertical.recommendation).toEqual(recommendation);
-    expect(vertical.geometry.mount).toBe(10);
-    expect(vertical.comparison_2d.total_rays).toBe(recommendation.total_rays);
-    expect(vertical.recommendation.total_rays).toBe(recommendation.total_rays);
-    const site = vertical.recommendation;
-    expect(site.clear_rays + site.obstructed_rays).toBe(site.total_rays);
-    expect(site.los_fraction).toBeCloseTo(site.clear_rays / site.total_rays);
-    await expect(
-      page.getByText("Clear visibility", { exact: true }),
-    ).toBeVisible();
-    await expect(page.locator(".rooftop .los-legend span")).toHaveText([
-      "Clear",
-      "Obstructed",
-    ]);
-    await expect(page.getByText(/RF coverage unverified/)).toBeVisible();
-    await expect(
-      page.getByRole("table", { name: "Mode comparison" }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(/Clear rays ·/).filter({ visible: true }),
-    ).toBeVisible();
-    await expect(page.getByText(/Obstructed rays ·/)).toBeVisible();
-    await expect(overlay).toBeVisible();
-    await checkMarker(vertical.recommendation);
-    await shot("height-aware");
-  } else {
-    await expect(
-      page.getByText(
-        /Assumed heights · Buildings 10 m · Mount 10 m · Receiver 1.5 m/,
-      ),
-    ).toBeVisible();
-    await checkMarker();
-  }
-  await expect(antenna).toHaveCount(1);
-  await expect(page.getByText(/assessed of/)).toBeVisible();
+  expect(vertical.recommendation).toEqual(recommendation);
+  expect(vertical.geometry.building_height).toBe(15);
+  expect(vertical.geometry.mount).toBe(10);
+  expect(vertical.geometry.receiver).toBe(1.5);
+  await checkMarker();
   await nav("Line of Sight");
-  if (hasRef) {
-    await expect(page.getByLabel("Radius (px)")).toHaveCount(0);
-    await clickPixel(vertical.recommendation.x, vertical.recommendation.y);
-    await expect(
-      page.getByText(/Clear rays ·/).filter({ visible: true }),
-    ).toBeVisible();
-    await expect(page.locator(".los-legend:visible span")).toHaveText([
-      "Clear",
-      "Obstructed",
-    ]);
-    await clickPixel(325, 418);
-    await expect(page.locator(".ray-info h3")).toHaveText("Clear");
-    await clickPixel(46, 15);
-    await expect(page.getByText(/First hit .*Surface/)).toBeVisible();
-    await shot("reference-ray");
-  } else {
-    await clickPixel(observer[0], observer[1]);
-    await expect(
-      page.getByText(/Clear rays ·/).filter({ visible: true }),
-    ).toBeVisible();
-    await clickPixel(observer[0] + 65, observer[1] + 30);
-  }
+  await expect(building).toHaveValue("23");
+  await expect(mount).toHaveValue("4");
+  await building.fill("15");
+  await mount.fill("10");
+  await viewport.scrollIntoViewIfNeeded();
+  await clickPixel(recommendation.x, recommendation.y);
+  await expect(
+    page.getByText("Effective transmitter height: 25 m"),
+  ).toBeVisible();
+  await expect(page.locator(".los-legend:visible span")).toHaveText([
+    "Clear",
+    "Obstructed",
+  ]);
+  await clickPixel(46, 15);
   await expect(page.getByText(/Exact ray to/)).toBeVisible();
   expect(runs).toBe(1);
   await nav("Dataset");

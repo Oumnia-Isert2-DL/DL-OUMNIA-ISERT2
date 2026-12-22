@@ -20,9 +20,12 @@ export const pages: Page[] = [
   "Architecture",
 ];
 export const titles: Record<Page, [string, string]> = {
-  "Antenna Placement": ["Antenna placement", "Geometric site suitability"],
+  "Antenna Placement": [
+    "Antenna placement",
+    "Geometric rooftop recommendation",
+  ],
   "Building Height Estimation": ["Building heights", "Relative shadow lengths"],
-  "Line of Sight": ["Probable LoS", "Geometric visibility"],
+  "Line of Sight": ["Line of sight", "Geometric visibility"],
   Home: ["Project overview", "Aerial segmentation for 5G network planning"],
   Segmentation: [
     "Segmentation workspace",

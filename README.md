@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0.3 — Final Release
+# 5G Planning Studio V3.0.4 — Final Release
 
 **Aerial image segmentation for 5G network planning**
 
@@ -30,22 +30,22 @@ Open [Studio on localhost](http://localhost:8769) and choose **Apply Segmentatio
 | Workspace | Function |
 | --- | --- |
 | [Segmentation](app/screenshots/segmentation.png) | Upload RGB imagery, compare the original with the three-class prediction, inspect class totals and export native masks, overlays and statistics. |
-| [Obstacle Density](app/screenshots/density.png) | Inspect weighted grid cells, partial edges, distribution charts and downloadable spatial summaries. |
-| [Line of Sight](app/screenshots/reference-ray.png) | Select an observer, inspect individual rays and identify the first blocking surface using verified or assumed heights. |
-| [Antenna Placement](app/screenshots/placement.png) | Search eligible roof interiors and display one best evaluated site, a full-image visibility map and PNG, CSV, JSON and ZIP exports. |
+| [Obstacle Density](app/screenshots/v304-density.png) | Inspect weighted grid cells, partial edges, distribution charts and downloadable spatial summaries. |
+| [Line of Sight](app/screenshots/v304-los.png) | Select an observer, inspect individual rays and identify the first blocking surface using adjustable assumed building, mount and receiver heights. |
+| [Antenna Placement](app/screenshots/v304-placement.png) | Search eligible roof interiors and display the site nearest the paved-area barycenter, estimated obstacle clearance and PNG, CSV, JSON and ZIP exports. |
 | [Building Height Estimation](app/screenshots/synthetic-heights.png) | Automatically associate shadows with roofs, inspect profiles and export relative indices. The linked example is a controlled synthetic scene. |
 | [Dataset](app/screenshots/dataset.png) | Review partitions, label mapping, examples and preparation. |
 | [Analytics](app/screenshots/analytics.png) | Inspect release metrics, loss, Validation mIoU, learning rates and Test confusion matrices in one dashboard. |
 | [Architecture](app/screenshots/architecture.png) | Explore the archived network, workflow and toolchain diagrams and download the original Draw.io sources. |
 
-![Single rooftop recommendation with verified Potsdam reference elevations](app/screenshots/placement.png)
+![Single rooftop recommendation with estimated obstacle clearance](app/screenshots/v304-placement.png)
 
 ### Planning assumptions
 
-- **Density** uses D = (building pixels + 0.4 × vegetation pixels + 0 × paved pixels) / total pixels. The density explorer allows sensitivity analysis. Placement fixes these weights and computes D once per analysis on a separate mask. Vehicle suppression is heuristic because the model has no vehicle class.
-- **Binary visibility** uses one shared ray tracer. Green includes paths clear after ignoring the initial host roof. Red requires a subsequent obstacle. Unassessed pixels are transparent. Paving, roads, crosswalks and flagged vehicles cannot themselves obstruct rays. **Automatic** uses verified DSM/nDSM surfaces for the matching Potsdam image. Other uploads use **Assumed heights** on flat ground with 10 m buildings and no vegetation height. Both pages share [Advanced Settings](app/README.md#height-aware-geometry) for building height where applicable, mount (10 m above roof or ground), receiver (1.5 m above ground) and an optional **2D** footprint comparison. No extra data download is needed.
-- **Rooftop suitability** uses **S = 100 × [0.75L + 0.25(1 − D)]**. L is the fraction of assessed outdoor rays that clear the path. The full image diagonal covers the search. Every site uses the same sampled targets. Global D is constant across sites, so L determines their ranking. No eligible roof means no recommendation.
-- **Relative height** uses adaptive luminance and HSV filtering, connected shadows, roof contacts and directional profile agreement. The longest accepted shadow has index 100 within its image. Pixel lengths assume common illumination and approximately level terrain. They cannot supply metric elevations. [The real demo](app/screenshots/heights.png) has no reliable shadow associations, but can use the independent [reference data](app/README.md#automatic-placement-and-verified-elevation) for placement.
+- **Density** uses D = (building pixels + 0.4 × vegetation pixels + 0 × paved pixels) / total pixels. The density explorer allows sensitivity analysis. Vehicle suppression is heuristic because the model has no vehicle class.
+- **Line of Sight** uses the same [assumed-height model](app/README.md#height-aware-geometry) on every image. Flat ground is 0 m. Edit the uniform building height (15 m), Tx mount above roof or ground (10 m) and Rx above ground (1.5 m). Green and red indicate clear and obstructed geometric rays. Vegetation has no modeled height.
+- **Automatic placement** selects the eligible roof pixel closest to the mean position of predicted paved pixels. It uses image center if none exist. The green clearance overlay means modeled surfaces lie below a fixed 25 m antenna. It does not evaluate receiver paths. [Method and limits](app/README.md#antenna-placement)
+- **Relative height** uses adaptive luminance and HSV filtering, connected shadows, roof contacts and directional profile agreement. The longest accepted shadow has index 100 within its image. Pixel lengths assume common illumination and approximately level terrain. They cannot supply metric elevations. [The real demo](app/screenshots/heights.png) has no reliable shadow associations. The [historical DSM/nDSM result](app/README.md#historical-measured-elevation-result) is archived separately.
 
 Geometric visibility and suitability do not establish deployment feasibility, diffraction, RF coverage, RSRP or SINR. Class errors and reference-surface artifacts can alter individual rays. Alternative architecture comparison was not implemented. [Methods and limits](app/README.md) · [Verification and screenshots](app/VERIFICATION.md)
 

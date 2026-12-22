@@ -1,4 +1,4 @@
-"""Shared binary visibility for sampled scores, exact inspection and native maps."""
+"""Geometric rays for maps and inspection, including legacy reference geometry."""
 
 import math
 
@@ -48,10 +48,17 @@ def roof_support(mask, surface, ground, gsd):
     return regions, support, profile
 
 
+BUILDING_M = 15.0
+MOUNT_M = 10.0
+RECEIVER_M = 1.5
+
+
 class AssumedGeometry:
     """Scenario inputs only. No reference elevation or shadow estimates."""
 
-    def __init__(self, mask, building_height, mount, receiver):
+    def __init__(
+        self, mask, building_height=BUILDING_M, mount=MOUNT_M, receiver=RECEIVER_M
+    ):
         self.mask = mask
         self.gsd = None
         self.mount = mount
@@ -84,7 +91,7 @@ def trace(data, x, y, tx, ty):
     mask, regions, core, profile, surface, ground, mount, receiver, vertical = data
     host = regions[y, x] if mask[y, x] == 0 else 0
     origin_zone = host
-    start = surface[y, x] if host else ground[y, x]
+    start = surface[y, x] if mask[y, x] == 0 else ground[y, x]
     if vertical and (not math.isfinite(start) or not math.isfinite(ground[ty, tx])):
         return UNASSESSED, -1, -1
     dx, dy = tx - x, ty - y
@@ -172,7 +179,9 @@ def method(geometry):
     return {
         **settings,
         "elevation_basis": basis[settings["mode"]],
-        "method": "studio-supercover-host-relaxed",
+        "method": "studio-supercover-geometric"
+        if isinstance(geometry, AssumedGeometry)
+        else "studio-supercover-host-relaxed",
     }
 
 
@@ -203,9 +212,15 @@ class Visibility:
             if geometry and geometry.ground is not None
             else None
         )
-        regions, core, profile = roof_support(
-            mask, surface, ground, geometry.gsd if geometry else None
-        )
+        if isinstance(geometry, AssumedGeometry):
+            # No host exemption on geometric rays. The origin still uses the roof
+            # elevation, but a descending ray may intersect that same roof.
+            regions = np.zeros(mask.shape, dtype=np.int32)
+            core, profile = mask, surface
+        else:
+            regions, core, profile = roof_support(
+                mask, surface, ground, geometry.gsd if geometry else None
+            )
         self.data = (
             mask,
             regions,

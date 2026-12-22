@@ -182,3 +182,56 @@ def test_exports_match_single_winner_and_full_image_overlay():
             ]
             assert rays.count(0) == site["clear_rays"]
             assert len(rays) == site["total_rays"]
+
+
+def test_automatic_barycenter_matches_exhaustive_distances():
+    ids = scene()
+    original = ids.copy()
+    mask, cores, depth = placement.roof_regions(ids)
+    ys, xs = np.nonzero(ids == 2)
+    candidates = np.argwhere((cores > 0) & (mask == 0))
+    _, _, y, x = min(
+        (((xs - col) ** 2 + (ys - row) ** 2).sum(), -depth[row, col], row, col)
+        for row, col in candidates
+    )
+    result = placement.automatic(ids)
+    site = result["recommendation"]
+    assert (site["x"], site["y"]) == (x, y)
+    assert site["distance_px"] == pytest.approx(
+        math.hypot(xs.mean() - x, ys.mean() - y)
+    )
+    assert site["paved_pixels"] == len(xs) and site["effective_tx_m"] == 25
+    assert site["center_source"] == "paved_barycenter"
+    assert site["roof_clearance_px"] == depth[y, x]
+    assert "score" not in site
+    assert np.array_equal(original, ids)
+    with Image.open(io.BytesIO(base64.b64decode(result["map"].split(",")[1]))) as im:
+        assert np.array(im).shape == ids.shape and not np.asarray(im).any()
+        assert im.convert("RGBA").getpixel((x, y)) == (43, 169, 112, 255)
+
+
+def test_barycenter_fallback_clearance_and_stable_ties():
+    eligible = np.zeros((7, 9), bool)
+    eligible[3, 2] = eligible[3, 6] = True
+    depth = eligible.astype(float)
+    paved = np.zeros_like(eligible)
+    depth[3, 6] = 2
+    site = placement.nearest_roof(eligible, depth, paved)
+    assert (site["center_x"], site["center_y"]) == (4, 3)
+    assert site["x"] == 6 and site["center_source"] == "image_center"
+    depth[3, 6] = 1
+    assert placement.nearest_roof(eligible, depth, paved)["x"] == 2
+    paved[0, 7] = True
+    assert placement.nearest_roof(eligible, depth, paved)["x"] == 6
+    ids = np.full((80, 120), 1, np.uint8)
+    ids[20:60, 30:90] = 0
+    assert placement.automatic(ids)["recommendation"]["center_source"] == "image_center"
+    ids[:] = 2
+    ids[20:26, 30:45] = 0
+    empty = placement.automatic(ids)
+    assert empty["recommendation"] is None and empty["map"] is None and empty["message"]
+
+
+def test_clearance_threshold_and_unassessed():
+    values = np.array([[0, 15, 24.99, 25, 26, np.nan]])
+    assert placement.clearance_map(values, 25).tolist() == [[0, 0, 0, 2, 2, 3]]

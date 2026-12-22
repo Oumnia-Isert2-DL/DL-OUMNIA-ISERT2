@@ -1,6 +1,6 @@
 services:
   studio:
-    image: planning-studio:3.0.3
+    image: planning-studio:3.0.4
     build: .
     ports:
       - "127.0.0.1:${STUDIO_PORT:-8769}:8769"

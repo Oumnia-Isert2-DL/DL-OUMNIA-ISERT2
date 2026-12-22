@@ -52,24 +52,23 @@ def main():
     assert survey["unresolved"] + survey["estimated"] > 0
     placement = api(path + "/placement/json")
     site = placement["recommendation"]
-    assert site and placement["geometry"]["mode"] == (
-        "height" if scene["reference_available"] else "assumed"
-    )
-    if scene["reference_available"]:
-        assert (site["x"], site["y"]) == (161, 252)
-        assert round(site["los_fraction"] * 100, 2) == 85.07
-        assert round(site["score"], 2) == 77.68
+    assert site and "score" not in site and site["effective_tx_m"] == 25
+    assert placement["geometry"]["method"] == "paved-barycenter"
+    assert placement["geometry"]["mode"] == "assumed"
     rays = api(path + f"/los/json?x={site['x']}&y={site['y']}")
     assert survey["method"] == "studio-paved-otsu-roof-profiles"
-    assert rays["geometry"] == placement["geometry"]
-    assert rays["geometry"]["method"] == "studio-supercover-host-relaxed"
+    assert rays["geometry"]["method"] == "studio-supercover-geometric"
+    assert rays["geometry"]["mode"] == "assumed"
+    assert rays["geometry"]["building_height"] == 15 and rays["effective_tx_m"] == 25
+    high = api(path + f"/los/json?x={site['x']}&y={site['y']}&mount=20&receiver=20")
+    assert high["clear_fraction"] == 1
     assert rays["rays"] > 0 and rays["radius"] == 725
     assert raw == get("/api/" + path + "/exports/raw")
     health = api("health")
     assert (
         health["available"]
         and health["model_loads"] == 1
-        and health["app_version"] == "V3.0.3"
+        and health["app_version"] == "V3.0.4"
     )
     print(
         health,

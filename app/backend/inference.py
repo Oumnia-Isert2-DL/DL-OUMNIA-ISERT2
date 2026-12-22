@@ -111,13 +111,13 @@ class Studio:
             available=self.model is not None,
             device="cpu",
             model="V2.1",
-            app_version="V3.0.3",
+            app_version="V3.0.4",
             model_loads=self.model_loads,
             error=self.error,
         )
 
-    def reserve(self):
-        if not self.busy.acquire(blocking=False):
+    def reserve(self, *, timeout=0):
+        if not self.busy.acquire(timeout=timeout):
             raise HTTPException(
                 409, "Studio is processing another operation. Please wait."
             )

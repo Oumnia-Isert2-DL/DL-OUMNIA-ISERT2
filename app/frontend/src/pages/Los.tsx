@@ -7,6 +7,8 @@ import { fmt, go, sceneURL, type Status } from "../data";
 type Point = [number, number];
 type Analysis = {
   observer: Point;
+  geometry: { mount: number; receiver: number };
+  effective_tx_m: number;
   radius: number;
   step: number;
   display_stride: number;
@@ -21,12 +23,9 @@ type Ray = {
   encountered: number[];
   classification: string;
   elevation?: {
-    tx_m: number | null;
-    rx_m: number | null;
     first_hit: {
       x: number;
       y: number;
-      height_agl_m: number | null;
       surface_m: number;
       ray_m: number;
     } | null;
@@ -53,7 +52,12 @@ export function Los({ state }: { state: Status | null }) {
       />
       {state?.result && state.stage === "complete" ? (
         <>
-          <GeometryControls />
+          <p className="height-note">Height-aware · Assumed building heights</p>
+          {!query && (
+            <p className="error" role="alert">
+              Enter each height above 0 and up to 1,000 m.
+            </p>
+          )}
           <Workspace state={state} geometry={query} />
         </>
       ) : (
@@ -164,7 +168,8 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
     : "";
   return (
     <>
-      <div className="controls">
+      <div className="controls vertical-settings">
+        <GeometryControls />
         <label>
           Map layer
           <select value={layer} onChange={(e) => L(e.target.value)}>
@@ -316,6 +321,14 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
         >
           {result && (
             <>
+              <div className="ray-info">
+                <p>Tx: {result.geometry.mount} m above base</p>
+                <p>Rx: {result.geometry.receiver} m above ground</p>
+                <p>
+                  Effective transmitter height:{" "}
+                  {Number(result.effective_tx_m.toPrecision(12))} m
+                </p>
+              </div>
               <div className="ray-breakdown" aria-label="Sampled visibility">
                 {result.rays ? (
                   <>
@@ -341,28 +354,12 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
           {ray && (
             <div className="ray-info">
               <h3>{ray.classification}</h3>
-              {ray.elevation && (
-                <p>
-                  Tx{" "}
-                  {ray.elevation.tx_m == null
-                    ? "unknown"
-                    : ray.elevation.tx_m.toFixed(2) + " m"}{" "}
-                  · Rx{" "}
-                  {ray.elevation.rx_m == null
-                    ? "unknown"
-                    : ray.elevation.rx_m.toFixed(2) + " m"}
-                </p>
-              )}
               {ray.elevation?.first_hit && (
                 <p>
-                  First hit ({ray.elevation.first_hit.x},{" "}
-                  {ray.elevation.first_hit.y}) ·{" "}
-                  {ray.elevation.first_hit.height_agl_m == null
-                    ? "unknown height above ground"
-                    : ray.elevation.first_hit.height_agl_m.toFixed(2) +
-                      " m above ground"}{" "}
-                  · Surface {ray.elevation.first_hit.surface_m.toFixed(2)} m ·
-                  Ray {ray.elevation.first_hit.ray_m.toFixed(2)} m
+                  First obstruction ({ray.elevation.first_hit.x},{" "}
+                  {ray.elevation.first_hit.y}) · Assumed height{" "}
+                  {ray.elevation.first_hit.surface_m} m · Ray{" "}
+                  {ray.elevation.first_hit.ray_m.toFixed(2)} m
                 </p>
               )}
               <p>Exact ray to ({ray.target.join(", ")})</p>

@@ -127,10 +127,7 @@ function ActiveDensity({ state }: { state: Status }) {
     [lines, line] = useState(true),
     [lineOpacity, lineAlpha] = useState(0.35);
   const [selected, select] = useState(0),
-    [hover, point] = useState(-1),
-    [filter, setFilter] = useState("All"),
-    [sort, setSort] = useState("Cell order"),
-    [page, paginate] = useState(0);
+    [hover, point] = useState(-1);
   const valid =
     Number.isInteger(+size) &&
     +size >= 8 &&
@@ -164,7 +161,6 @@ function ActiveDensity({ state }: { state: Status }) {
               setG(data);
               select(0);
               point(-1);
-              paginate(0);
               wait(false);
             }
           })
@@ -183,22 +179,6 @@ function ActiveDensity({ state }: { state: Status }) {
     };
   }, [query, valid, im.id]);
   const raster = useMemo(() => (g ? heat(g, mode) : ""), [g, mode]);
-  const order = useMemo(() => {
-    if (!g) return [];
-    const arr = g.counts
-      .map((_, i) => i)
-      .filter(
-        (i) =>
-          filter === "All" || categories[category(g, g.counts[i])] === filter,
-      );
-    if (sort !== "Cell order")
-      arr.sort(
-        (a, b) =>
-          (fraction(g, g.counts[a], mode) - fraction(g, g.counts[b], mode)) *
-          (sort === "Highest first" ? -1 : 1),
-      );
-    return arr;
-  }, [g, filter, sort, mode]);
   const pick = (x: number, y: number) =>
     g && x >= 0 && y >= 0 && x < g.width && y < g.height
       ? Math.floor(y / g.settings.size) * g.cols +
@@ -591,86 +571,6 @@ function ActiveDensity({ state }: { state: Status }) {
               </table>
             </Card>
           </div>
-          <Card
-            title="Grid-cell statistics"
-            tools={
-              <div className="links">
-                <select
-                  aria-label="Category filter"
-                  value={filter}
-                  onChange={(e) => {
-                    setFilter(e.target.value);
-                    paginate(0);
-                  }}
-                >
-                  {["All", ...categories].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Sort cells"
-                  value={sort}
-                  onChange={(e) => {
-                    setSort(e.target.value);
-                    paginate(0);
-                  }}
-                >
-                  {["Cell order", "Highest first", "Lowest first"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </div>
-            }
-          >
-            <table>
-              <thead>
-                <tr>
-                  {[
-                    "Cell",
-                    "Pixels",
-                    "Buildings",
-                    "Vegetation",
-                    "Paved",
-                    "Raw occupancy",
-                    "Weighted index",
-                    "Category",
-                  ].map((s) => (
-                    <th key={s}>{s}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {order.slice(page * 10, page * 10 + 10).map((i) => (
-                  <tr key={i}>
-                    <td>
-                      <button onClick={() => select(i)}>{id(i, g)}</button>
-                    </td>
-                    <td>{fmt(sum(g.counts[i]))}</td>
-                    {[1, 2, 3, 4, 0].map((m) => (
-                      <td key={m}>
-                        {percentage(fraction(g, g.counts[i], m), 1)}
-                      </td>
-                    ))}
-                    <td>{categories[category(g, g.counts[i])]}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="links">
-              <button disabled={!page} onClick={() => paginate(page - 1)}>
-                Previous
-              </button>
-              <span>
-                {fmt(order.length)} cells · Page {page + 1}
-              </span>
-              <button
-                disabled={(page + 1) * 10 >= order.length}
-                onClick={() => paginate(page + 1)}
-              >
-                Next
-              </button>
-            </div>
-          </Card>
           <Card title="Export analysis">
             <div className="links exports">
               {[...modes, "overlay", "csv", "json", "zip"].map((k, i) => (

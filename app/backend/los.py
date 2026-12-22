@@ -118,6 +118,13 @@ def analyze(ids, x, y, radius, step, geometry=None):
     evaluated = int((out != UNASSESSED).sum())
     stats = dict(
         observer=[x, y],
+        observer_base="roof" if ids[y, x] == 0 else "ground",
+        effective_tx_m=(
+            float(geometry.surface[y, x] if ids[y, x] == 0 else geometry.ground_m(x, y))
+            + geometry.mount
+            if geometry
+            else None
+        ),
         radius=radius,
         step=step,
         estimated=step > 1,

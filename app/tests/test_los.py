@@ -200,3 +200,27 @@ def test_assumed_roof_ground_and_transient_intersections():
     assert mask[site["y"], site["x"]] == 0
     assert result["geometry"]["mode"] == "assumed"
     assert result["suppressed_pixels"] == 90
+
+
+def test_uniform_height_cases_and_descending_ray_on_host():
+    mask = np.full((40, 100), 2, np.uint8)
+    mask[4:35, 30:60] = 0
+
+    def inspect(x, target, height=15, mount=10, rx=1.5):
+        geometry = AssumedGeometry(mask, height, mount, rx)
+        ray = los.inspect_ray(mask, x, 20, target, 20, 110, geometry)
+        pixels, stats = los.analyze(mask, x, 20, 110, 2, geometry)
+        assert los.NAMES[pixels[20, target]] == ray["classification"]
+        assert stats["effective_tx_m"] == ray["elevation"]["tx_m"]
+        return ray
+
+    assert inspect(5, 25)["classification"] == "Clear"
+    assert inspect(5, 90)["elevation"]["first_hit"]["x"] == 30
+    assert inspect(5, 90, height=3)["classification"] == "Clear"
+    pixels, stats = los.analyze(mask, 5, 20, 110, 2, AssumedGeometry(mask, 15, 20, 20))
+    assert not pixels.any() and stats["clear_fraction"] == 1
+    roof = inspect(32, 63)
+    assert roof["elevation"]["tx_m"] == 25
+    assert roof["elevation"]["rx_m"] == 1.5
+    assert roof["elevation"]["first_hit"]["x"] == 46
+    assert inspect(32, 90, height=6)["classification"] == "Clear"

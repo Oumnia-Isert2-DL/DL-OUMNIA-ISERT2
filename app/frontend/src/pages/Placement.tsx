@@ -1,8 +1,3 @@
-import {
-  elevationLabel,
-  GeometryControls,
-  useGeometry,
-} from "../components/Geometry";
 import { useState } from "react";
 import { Download, RadioTower } from "lucide-react";
 import { api, go, sceneURL, type Status } from "../data";
@@ -10,30 +5,18 @@ import { Card, PageTitle } from "../components/UI";
 import { MapView } from "../components/MapView";
 
 type Site = {
-  clear_rays: number;
-  total_rays: number;
-  obstructed_rays: number;
-  unassessed_rays: number;
-  obstructed_fraction: number;
   x: number;
   y: number;
-  score: number;
-  los_fraction: number;
+  effective_tx_m: number;
+  center_source: "paved_barycenter" | "image_center";
+  distance_px: number;
+  roof_clearance_px: number;
 };
 type Result = {
   recommendation: Site | null;
-  comparison_2d?: Site | null;
-  geometry: { mode: string; source?: string };
-  fallback_reason?: string;
   message: string | null;
   map: string | null;
-  density_fraction: number;
 };
-const pct = (n: number) => (100 * n).toFixed(2) + "%";
-const legend = [
-  ["Clear", "#2ba970"],
-  ["Obstructed", "#d74c4e"],
-];
 
 function AntennaMarker({
   site,
@@ -73,14 +56,7 @@ function AntennaMarker({
   );
 }
 
-export function Placement({
-  state,
-  active,
-}: {
-  state: Status | null;
-  active: boolean;
-}) {
-  const { query } = useGeometry();
+export function Placement({ state }: { state: Status | null }) {
   return (
     <>
       <PageTitle
@@ -97,10 +73,7 @@ export function Placement({
         }
       />
       {state?.stage === "complete" && state.result ? (
-        <>
-          {active && <GeometryControls />}
-          <Workspace key={query} state={state} geometry={query} />
-        </>
+        <Workspace key={state.image.id} state={state} />
       ) : (
         <div className="density-empty">
           <RadioTower />
@@ -114,25 +87,19 @@ export function Placement({
   );
 }
 
-function Workspace({ state, geometry }: { state: Status; geometry: string }) {
+function Workspace({ state }: { state: Status }) {
   const im = state.image,
     base = sceneURL(im.id);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [showLos, setLos] = useState(true);
   const site = result?.recommendation;
-  const suffix = "?" + geometry;
-  const heightAware = result && result.geometry.mode !== "2d";
   async function run() {
     setBusy(true);
     setError("");
     setResult(null);
     try {
-      setResult(
-        await api<Result>("scenes/" + im.id + "/placement/view" + suffix),
-      );
-      setLos(true);
+      setResult(await api<Result>("scenes/" + im.id + "/placement/view"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -142,19 +109,8 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
   return (
     <div className="geo-layout rooftop">
       <Card
-        title="Full-image line of sight"
-        tools={
-          site && (
-            <label className="rooftop-toggle">
-              <input
-                type="checkbox"
-                checked={showLos}
-                onChange={(e) => setLos(e.target.checked)}
-              />{" "}
-              Show probable LoS
-            </label>
-          )
-        }
+        title="Estimated obstacle clearance"
+        detail="Assumed roofs 15 m · Mount 10 m"
       >
         <MapView
           width={im.width}
@@ -183,9 +139,9 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
             width={im.width}
             height={im.height}
           />
-          {showLos && result?.map && (
+          {result?.map && (
             <image
-              aria-label="Full-image probable LoS"
+              aria-label="Full-image obstacle clearance"
               href={result.map}
               width={im.width}
               height={im.height}
@@ -194,22 +150,12 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
             />
           )}
         </MapView>
-        {site && showLos && (
-          <div className="los-legend">
-            {legend.map(([label, color]) => (
-              <span key={label}>
-                <i style={{ background: color }} />
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
       </Card>
       <Card
         title="Rooftop recommendation"
-        detail="Geometric suitability only · RF coverage unverified"
+        detail="Geometric recommendation · RF coverage unverified"
       >
-        <button className="primary" disabled={busy || !geometry} onClick={run}>
+        <button className="primary" disabled={busy} onClick={run}>
           <RadioTower size={16} />
           {busy ? "Evaluating rooftops…" : "Run placement"}
         </button>
@@ -218,76 +164,42 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
             {error}
           </p>
         )}
-        {result?.fallback_reason && (
-          <p className="height-note">2D · {result.fallback_reason}</p>
-        )}
         {result?.message && <p role="status">{result.message}</p>}
         {site && (
           <>
             <div className="kpi-strip">
-              <div>
-                <small>Clear visibility</small>
-                <strong>{pct(site.los_fraction)}</strong>
-              </div>
-              <div>
-                <small>Weighted obstacle density</small>
-                <strong>{pct(result.density_fraction)}</strong>
-              </div>
-              <div>
-                <small>Suitability score</small>
-                <strong>{site.score.toFixed(2)} / 100</strong>
-              </div>
               <div>
                 <small>Recommended position (x, y)</small>
                 <strong>
                   ({site.x}, {site.y})
                 </strong>
               </div>
+              <div>
+                <small>Effective antenna height</small>
+                <strong>{site.effective_tx_m} m</strong>
+              </div>
+              <div>
+                <small>
+                  {site.center_source === "paved_barycenter"
+                    ? "Distance to paved barycenter"
+                    : "Distance to image center"}
+                </small>
+                <strong>{site.distance_px.toFixed(2)} px</strong>
+              </div>
+              <div>
+                <small>Roof edge clearance</small>
+                <strong>{site.roof_clearance_px.toFixed(2)} px</strong>
+              </div>
             </div>
-            <div className="ray-breakdown" aria-label="Placement ray breakdown">
-              <p>
-                Clear rays · {pct(site.los_fraction)}{" "}
-                <span>{site.clear_rays}</span>
-              </p>
-              <p>
-                Obstructed rays · {pct(site.obstructed_fraction)}{" "}
-                <span>{site.obstructed_rays}</span>
-              </p>
-              <small>
-                {site.clear_rays + site.obstructed_rays} assessed of{" "}
-                {site.total_rays} outdoor targets
-              </small>
-            </div>
-            {heightAware && (
-              <>
-                {result.comparison_2d && (
-                  <table aria-label="Mode comparison">
-                    <thead>
-                      <tr>
-                        <th>Mode</th>
-                        <th>Clear rays</th>
-                        <th>Score</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>2D</td>
-                        <td>{pct(result.comparison_2d.los_fraction)}</td>
-                        <td>{result.comparison_2d.score.toFixed(2)}</td>
-                      </tr>
-                      <tr>
-                        <td>{elevationLabel(result.geometry.mode)}</td>
-                        <td>{pct(site.los_fraction)}</td>
-                        <td>{site.score.toFixed(2)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                )}
-              </>
-            )}
+            <p className="height-note">
+              {site.center_source === "paved_barycenter"
+                ? "Paved pixels represent the service area."
+                : "No paved pixels. Using the image center."}{" "}
+              Green marks surfaces below the antenna.
+            </p>
             <div className="links">
               {["png", "csv", "json", "zip"].map((k) => (
-                <a key={k} href={base + "/placement/" + k + suffix} download>
+                <a key={k} href={base + "/placement/" + k} download>
                   <Download size={14} />
                   {k.toUpperCase()}
                 </a>
