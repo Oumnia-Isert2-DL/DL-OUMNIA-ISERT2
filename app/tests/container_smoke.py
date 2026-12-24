@@ -53,8 +53,9 @@ def main():
     assert site and "score" not in site and site["effective_tx_m"] == 25
     assert placement["geometry"]["method"] == "paved-barycenter"
     assert placement["geometry"]["mode"] == "assumed"
-    assert site["distance_margin_pct"] == 5
-    assert abs(site["effective_radius_px"] - 0.95 * site["d_max_px"]) < 1e-8
+    assert (site["x"], site["y"]) == (212, 214)
+    assert "overlay" not in placement["geometry"]
+    assert "effective_radius_px" not in site
     rays = api(path + f"/los/json?x={site['x']}&y={site['y']}")
     assert rays["geometry"]["method"] == "studio-supercover-geometric"
     assert rays["geometry"]["mode"] == "assumed"
@@ -67,7 +68,7 @@ def main():
     assert (
         health["available"]
         and health["model_loads"] == 1
-        and health["app_version"] == "V3.0.5"
+        and health["app_version"] == "V3.0.6"
     )
     print(
         health,

@@ -178,7 +178,7 @@ def test_live_upload_to_all_exports(size):
     assert set(np.unique(ids)) <= {0, 1, 2}
     placement = js(path + "/placement/view")
     site = placement["recommendation"]
-    assert "sites" not in placement
+    assert "sites" not in placement and "map" not in placement
     assert js(path + "/placement/json")["seconds"] == placement["seconds"]
     if site:
         x, y = site["x"], site["y"]
@@ -186,7 +186,7 @@ def test_live_upload_to_all_exports(size):
         assert site["effective_tx_m"] == 25 and "score" not in site
         assert placement["geometry"]["method"] == "paved-barycenter"
         assert placement["geometry"]["mode"] == "assumed"
-        assert placement["map"].startswith("data:image/png;base64,")
+        assert "overlay" not in placement["geometry"]
         with zipfile.ZipFile(io.BytesIO(call(path + "/placement/zip"))) as z:
             assert (
                 json.loads(z.read("antenna-placement.json"))["recommendation"] == site
@@ -196,18 +196,17 @@ def test_live_upload_to_all_exports(size):
             )
             assert float(row["distance_px"]) == site["distance_px"]
             assert float(row["assumed_building_height_m"]) == 15
-            zone = raster(z.read("rooftop-clearance.png"))
-            yy, xx = np.indices(ids.shape)
-            distances = np.hypot(xx - x, yy - y)
-            np.testing.assert_array_equal(
-                zone, np.where(distances <= distances.max() * 0.95, 0, 2)
-            )
-            assert float(row["effective_radius_px"]) == pytest.approx(
-                0.95 * distances.max()
-            )
-            for name in ("antenna-placement.png", "rooftop-clearance.png"):
-                with Image.open(io.BytesIO(z.read(name))) as png:
-                    assert json.loads(png.info["geometry"]) == placement["geometry"]
+            assert set(z.namelist()) == {
+                "antenna-placement.png", "antenna-placement.json", "antenna-placement.csv"
+            }
+            assert (int(row["x"]), int(row["y"])) == (x, y)
+            with Image.open(io.BytesIO(z.read("antenna-placement.png"))) as png:
+                assert json.loads(png.info["geometry"]) == placement["geometry"]
+                radius = max(5, round(min(size) / 40))
+                changed = np.any(np.asarray(png) != np.asarray(rgb), axis=2)
+                yy, xx = np.nonzero(changed)
+                assert len(xx) and np.max(abs(xx - x)) <= radius
+                assert np.max(abs(yy - y)) <= radius
         params = f"?x={x}&y={y}"
         # Loading the mask and tracing the first point can overlap in the browser.
         with ThreadPoolExecutor(max_workers=1) as pool:

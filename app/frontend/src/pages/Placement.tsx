@@ -11,7 +11,6 @@ type Site = {
 type Result = {
   recommendation: Site | null;
   message: string | null;
-  map: string | null;
 };
 
 function AntennaMarker({
@@ -104,7 +103,7 @@ function Workspace({ state }: { state: Status }) {
   }
   return (
     <div className="geo-layout rooftop">
-      <Card title="Estimated planning zone">
+      <Card title="Aerial image">
         <MapView
           width={im.width}
           height={im.height}
@@ -132,29 +131,7 @@ function Workspace({ state }: { state: Status }) {
             width={im.width}
             height={im.height}
           />
-          {result?.map && (
-            <image
-              aria-label="Full-image planning zone"
-              href={result.map}
-              width={im.width}
-              height={im.height}
-              opacity={0.5}
-              className="pixel"
-            />
-          )}
         </MapView>
-        {result?.map && (
-          <div className="los-legend" aria-label="Planning zone legend">
-            <span>
-              <i style={{ background: "#2ba970" }} />
-              Within estimated planning zone
-            </span>
-            <span>
-              <i style={{ background: "#d74c4e" }} />
-              Outside estimated planning zone
-            </span>
-          </div>
-        )}
       </Card>
       <Card title="Rooftop recommendation">
         <button className="primary" disabled={busy} onClick={run}>

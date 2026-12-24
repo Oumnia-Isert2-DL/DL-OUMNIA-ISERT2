@@ -320,32 +320,8 @@ def nearest_roof(eligible, depth, paved):
     )
 
 
-DISTANCE_MARGIN_PERCENT = 5
-
-
-def planning_zone(surface, tx_m, x, y):
-    """Screen native pixels by clearance and distance from the selected antenna."""
-    h, w = surface.shape
-    rows, cols = np.ogrid[:h, :w]
-    distance_sq = (cols - x) ** 2 + (rows - y) ** 2
-    valid = np.isfinite(surface)
-    farthest_sq = int(distance_sq.max(where=valid, initial=0))
-    keep = 100 - DISTANCE_MARGIN_PERCENT
-    # Exact integer comparison includes pixels on the 95% boundary.
-    within = distance_sq * 100**2 <= farthest_sq * keep**2
-    result = np.full(surface.shape, UNASSESSED, dtype=np.uint8)
-    result[valid] = BLOCKED
-    result[valid & within & (surface < tx_m)] = CLEAR
-    maximum = math.sqrt(farthest_sq)
-    return result, dict(
-        distance_margin_pct=DISTANCE_MARGIN_PERCENT,
-        d_max_px=maximum,
-        effective_radius_px=maximum * keep / 100,
-    )
-
-
 def automatic(ids):
-    """Fixed 15 m roofs and 10 m mount. Only the LoS viewer accepts edits."""
+    """Pick one roof by paved-area barycenter. Heights are export metadata only."""
     start = time.perf_counter()
     validate_mask(ids)
     filtered, cores, depth = roof_regions(ids)
@@ -357,19 +333,11 @@ def automatic(ids):
         **scenario.settings,
         "elevation_basis": "assumed",
         "method": "paved-barycenter",
-        "overlay": "estimated-planning-zone",
     }
-    overlay = None
     if site:
         tx_m = float(scenario.surface[site["y"], site["x"]]) + scenario.mount
         site["effective_tx_m"] = tx_m
         settings["effective_tx_m"] = tx_m
-        pixels, distances = planning_zone(scenario.surface, tx_m, site["x"], site["y"])
-        settings.update(distances)
-        site.update(distances)
-        overlay = "data:image/png;base64," + base64.b64encode(
-            los.png(los.render(pixels), settings)
-        ).decode("ascii")
     return dict(
         width=ids.shape[1],
         height=ids.shape[0],
@@ -377,12 +345,11 @@ def automatic(ids):
         suppressed_pixels=int(np.count_nonzero(mask != ids)),
         geometry=settings,
         message=None if site else "No valid rooftop found.",
-        map=overlay,
         seconds=time.perf_counter() - start,
         interpretation=(
-            "Green requires a surface below the antenna and distance at most 95% "
-            "of the farthest valid pixel. Red is outside this estimated planning zone. "
-            "This image-relative margin has no physical range, RF or statistical interpretation."
+            "The marker identifies the eligible roof pixel nearest the paved-area "
+            "barycenter, or the image center when no paving is predicted. "
+            "It does not assess visibility, radio coverage or site feasibility."
         ),
     )
 
@@ -472,12 +439,14 @@ def export(result, original, kind):
             return buf.getvalue().encode(), "text/csv"
         with Image.open(io.BytesIO(original)) as source:
             image = source.convert("RGB")
-        if site:
+        if site and not automatic_site:
+            # Only historical visibility evaluations carry an overlay.
             with Image.open(
                 io.BytesIO(base64.b64decode(result["map"].split(",")[1]))
             ) as overlay:
                 rgba = overlay.convert("RGBA")
                 image.paste(rgba, mask=rgba.getchannel("A").point(lambda p: p // 2))
+        if site:
             draw = ImageDraw.Draw(image)
             x, y = site["x"], site["y"]
             size = max(5, round(min(image.size) / 40))
@@ -496,9 +465,9 @@ def export(result, original, kind):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for key in ("png", "csv", "json"):
             z.writestr("antenna-placement." + key, artifact(key)[0])
-        if site:
+        if site and not automatic_site:
             z.writestr(
-                "rooftop-clearance.png" if automatic_site else "rooftop-los.png",
+                "rooftop-los.png",
                 base64.b64decode(result["map"].split(",")[1]),
             )
     return buf.getvalue(), "application/zip"

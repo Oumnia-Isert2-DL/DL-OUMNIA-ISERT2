@@ -1,8 +1,8 @@
-# 5G Planning Studio V3.0.5
+# 5G Planning Studio V3.0.6
 
 Studio runs segmentation Model V2.1 locally. The analysis tools reuse one native prediction. [Current screenshots](../README.md#what-the-application-does)
 
-LoS and placement reuse one segmentation. LoS traces geometric rays. Placement uses a paved-area barycenter and a separate estimated planning zone. [Earlier geospatial evaluation](GEOSPATIAL.md) · [Historical verification](VERIFICATION.md)
+LoS and placement reuse one segmentation. LoS traces geometric rays. Placement marks one eligible rooftop near the paved-area barycenter on the original image. [Earlier geospatial evaluation](GEOSPATIAL.md) · [Historical verification](VERIFICATION.md)
 
 ## Docker deployment
 
@@ -60,7 +60,7 @@ Open [5G Planning Studio](http://127.0.0.1:8769). The launcher builds the fronte
 4. Inspect the per-class pixel counts. Download individual exports or **Download all (.zip)**. Reset the workspace to discard the active image and prediction.
 5. Choose **Analyze Obstacle Density** to inspect or export zones from the same prediction.
 6. Open **Line of Sight**. Choose the three heights, select a paved pixel or roof, then click a target. Editing the building height automatically updates the map and selected ray. Use **Recalculate** after changing the mount or receiver. [Example](screenshots/v305-los.png)
-7. Open **Antenna Placement** and select **Run placement**. Inspect the single pin and [estimated planning zone](screenshots/v305-placement.png) or export the result.
+7. Open **Antenna Placement** and select **Run placement**. Inspect the [single rooftop marker](screenshots/v306-placement.png) and its coordinates or download the result.
 8. Open **Analytics** and **Architecture** for training and Test evidence and the original project diagrams.
 
 Studio defaults to dark mode. Use the sun or moon in the header to switch themes. The browser stores the preference locally. Map colors are identical in both themes.
@@ -109,7 +109,7 @@ Density requests accept `size`, `low`, `mid`, `high`, `wb`, `wv` and `wp`. Requi
 
 ## Retired features
 
-V3.0.5 removes the standalone shadow-based Building Height Estimation and Dataset pages and their inspection, export and sample endpoints. Historical research, dataset splits and evaluation records remain intact. The [previous release](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/tree/app-v3.0.4) documents the former tools. LoS and placement still use assumed building heights.
+V3.0.5 removes the standalone shadow-based Building Height Estimation and Dataset pages and their inspection, export and sample endpoints. Historical research, dataset splits and evaluation records remain intact. The [V3.0.4 release](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/tree/app-v3.0.4) documents the former tools. LoS still uses assumed building heights. Placement retains fixed height assumptions in export metadata.
 
 ## Height-aware geometry
 
@@ -138,7 +138,7 @@ RGB supplies no obstacle height, antenna or terrain elevation, or frequency-depe
 
 ## Antenna placement
 
-Select **Run placement**. The fixed 15 m buildings, 10 m roof mount and 1.5 m receiver are independent of the LoS controls. The antenna is 25 m above flat ground.
+Select **Run placement** to show one marker at the recommended pixel on the original image. Coordinates are zero-based, with x increasing to the right and y down from the top left. Zoom, pan and fullscreen keep the marker anchored to that pixel. If no roof qualifies, the image stays unmarked.
 
 **Automatic analysis.** Placement reuses the completed segmentation. SciPy labels eight-connected building components and computes a Euclidean distance transform with the image boundary treated as exterior. The heuristics scale with image dimensions via **s = max(0.5, √(W × H) / 512)**. Lengths use pixels and areas use pixel counts. This adjusts thresholds relative to the frame. Cropping, image scale and viewpoint can change which structures qualify. There is no assumed ground sampling distance.
 
@@ -154,14 +154,9 @@ Both features use a filtered copy. A suppressed vehicle does not add paved servi
 
 **Search.** Each original predicted paved pixel has equal weight as a service-area proxy. Its coordinates carry no measured traffic or population information. The target barycenter is the mean of those pixel coordinates. If none exist, the image center ((W − 1)/2, (H − 1)/2) is used and recorded in the export. Every eligible roof interior pixel p competes on **J(p) = (x − x_c)² + (y − y_c)²**. Mean squared distance to all targets differs from J only by a constant. Equal costs favor greater roof-edge clearance, then smaller y and smaller x. Exports report distance in pixels. No eligible roof means no pin.
 
-**Estimated planning zone.** After selection, compute horizontal Euclidean distance in native pixels from the antenna to each finite modeled surface pixel. Let `d_max` be the largest such distance. The effective radius is `0.95 × d_max`. This step never changes the selected roof.
+**Interpretation.** V3.0.6 removes the radial margin and the colored placement layer. The marker indicates a candidate for inspection. It does not establish installation feasibility, visibility or RF coverage. To check a path, use the red and green visualization in **Line of Sight**.
 
-- **Green — Within estimated planning zone.** The surface is strictly below the antenna and the distance is at most the effective radius.
-- **Red — Outside estimated planning zone.** The surface reaches or exceeds the antenna, or the distance exceeds the radius.
-
-Missing surfaces are transparent. The 5% margin is relative to the image extent, so cropping can change the boundary. This screen does not trace receiver paths or estimate RF coverage, physical antenna range or statistical uncertainty.
-
-**Exports.** `/placement/view`, `/placement/png`, `/placement/csv`, `/placement/json` and `/placement/zip` take no placement settings. JSON retains the site, target center, fallback source, distances and fixed height assumptions. A recommendation includes `distance_margin_pct`, `d_max_px` and `effective_radius_px`. ZIP keeps the filename `rooftop-clearance.png` for the native planning zone when a site exists.
+**Exports.** The placement routes use the active scene without extra settings. `/placement/view` returns the recommendation without a map. `/placement/png` marks the original image at its native resolution. `/placement/csv` and `/placement/json` report the coordinates, barycenter or fallback center, pixel distance and roof-edge clearance. The fixed 15 m building, 10 m mount and 1.5 m receiver remain metadata independent of the LoS controls. They do not determine the site. `/placement/zip` contains just `antenna-placement.png`, `antenna-placement.csv` and `antenna-placement.json`. Exports no longer include a clearance raster, maximum image distance, margin or effective radius.
 
 ## Historical measured-elevation result
 

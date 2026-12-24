@@ -399,10 +399,17 @@ test("seven local pages and real upload through export", async ({
     r.url().includes("/placement/view"),
   );
   await page.getByRole("button", { name: "Run placement" }).click();
-  const { recommendation } = await (await placementResponse).json();
+  const placement = await (await placementResponse).json();
+  expect(placement).not.toHaveProperty("map");
+  const { recommendation } = placement;
+  expect(recommendation).toMatchObject({ x: 212, y: 214 });
   const antenna = page.locator('[aria-label="Best rooftop antenna"]');
   const checkMarker = async (activeSite = recommendation) => {
     const layer = page.locator(".rooftop .map-surface > g");
+    const rgb = layer.locator("image");
+    await expect(rgb).toHaveCount(1);
+    await expect(rgb).toHaveAttribute("href", /\/original$/);
+    await expect(rgb).toBeVisible();
     await expect(antenna).toHaveCount(1);
     await expect(antenna.locator(".antenna-pin")).toHaveCount(1);
     await expect(antenna.locator("svg")).toBeVisible();
@@ -445,9 +452,6 @@ test("seven local pages and real upload through export", async ({
       .toBe(true);
   };
   await checkMarker();
-  const overlay = page.locator('[aria-label="Full-image planning zone"]');
-  await expect(overlay).toBeVisible();
-  await expect(overlay).not.toHaveAttribute("clip-path", /.+/);
   const rooftop = page.locator(".rooftop");
   await expect(
     rooftop.locator(
@@ -459,41 +463,14 @@ test("seven local pages and real upload through export", async ({
   ).toHaveCount(0);
   await expect(rooftop.getByRole("checkbox")).toHaveCount(0);
   await expect(rooftop.locator(".kpi-strip strong")).toHaveCount(1);
-  await expect(
-    rooftop.getByText("Estimated planning zone", { exact: true }),
-  ).toBeVisible();
-  await expect(rooftop.locator(".los-legend span")).toHaveText([
-    "Within estimated planning zone",
-    "Outside estimated planning zone",
-  ]);
+  await expect(rooftop.locator(".los-legend")).toHaveCount(0);
+  await expect(rooftop.getByText(/planning zone/i)).toHaveCount(0);
   await expect(
     rooftop.getByText(
       /suitability score|clear visibility|Distance to paved|Effective antenna|Roof edge|Assumed roofs|Mount 10 m/i,
     ),
   ).toHaveCount(0);
-  const zone = await overlay.evaluate(async (el) => {
-    const image = new Image();
-    image.src = el.getAttribute("href")!;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(image, 0, 0);
-    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
-    let red = 0,
-      green = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] === 43 && pixels[i + 1] === 169 && pixels[i + 2] === 112)
-        green++;
-      if (pixels[i] === 215 && pixels[i + 1] === 76 && pixels[i + 2] === 78)
-        red++;
-    }
-    return { red, green };
-  });
-  expect(zone.red).toBeGreaterThan(0);
-  expect(zone.green).toBeGreaterThan(zone.red);
-  expect(zone.red + zone.green).toBe(512 * 512);
+  await expect(rooftop.locator(".kpi-strip strong")).toHaveText("(212, 214)");
   await expect(rooftop.getByText("Recommended position (x, y)")).toBeVisible();
   await rooftop.getByRole("button", { name: "Zoom in" }).click();
   await checkMarker();
@@ -676,7 +653,7 @@ test("seven local pages and real upload through export", async ({
   expect(runs).toBe(1);
   await nav("Antenna Placement");
   await expect(antenna).toHaveCount(0);
-  await expect(overlay).toHaveCount(0);
+  await expect(rooftop).toHaveCount(0);
   await expect(
     page.getByRole("heading", {
       name: "Segment an image to find a rooftop",

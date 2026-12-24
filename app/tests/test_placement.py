@@ -205,16 +205,9 @@ def test_automatic_barycenter_matches_exhaustive_distances():
     assert site["roof_clearance_px"] == depth[y, x]
     assert "score" not in site
     assert np.array_equal(original, ids)
-    with Image.open(io.BytesIO(base64.b64decode(result["map"].split(",")[1]))) as im:
-        yy, xx = np.indices(ids.shape)
-        distances = np.hypot(xx - x, yy - y)
-        radius = 0.95 * distances.max()
-        assert site["effective_radius_px"] == pytest.approx(radius)
-        assert result["geometry"]["d_max_px"] == pytest.approx(distances.max())
-        np.testing.assert_array_equal(
-            np.asarray(im), np.where(distances <= radius, 0, 2)
-        )
-        assert im.convert("RGBA").getpixel((x, y)) == (43, 169, 112, 255)
+    assert "map" not in result
+    assert "overlay" not in result["geometry"]
+    assert (x, y) == (39, 33)  # V3.0.5 reference site
 
 
 def test_barycenter_fallback_clearance_and_stable_ties():
@@ -236,27 +229,40 @@ def test_barycenter_fallback_clearance_and_stable_ties():
     ids[:] = 2
     ids[20:26, 30:45] = 0
     empty = placement.automatic(ids)
-    assert empty["recommendation"] is None and empty["map"] is None and empty["message"]
+    assert empty["recommendation"] is None and "map" not in empty and empty["message"]
 
 
-def test_clearance_threshold_and_unassessed():
-    values = np.array([[0, 15, 24.99, 25, 26, np.nan]])
-    zone, meta = placement.planning_zone(values, 25, 0, 0)
-    assert zone.tolist() == [[0, 0, 0, 2, 2, 3]]
-    assert meta["d_max_px"] == 4
-
-
-def test_distance_margin_inclusive_and_only_uses_valid_pixels():
-    surface = np.zeros((1, 23))
-    surface[0, 21:] = np.nan
-    surface[0, 3] = 25
-    zone, meta = placement.planning_zone(surface, 25, 0, 0)
-    assert meta == dict(distance_margin_pct=5, d_max_px=20, effective_radius_px=19)
-    assert zone[0, 3] == 2
-    assert zone[0, 19:].tolist() == [0, 2, 3, 3]
-    surface[:] = np.nan
-    empty, _ = placement.planning_zone(surface, 25, 0, 0)
-    assert (empty == 3).all()
-    surface[0, 5] = 0
-    single, _ = placement.planning_zone(surface, 25, 5, 0)
-    assert single[0, 5] == 0 and (single == 3).sum() == 22
+@pytest.mark.parametrize("has_roof", [True, False])
+def test_automatic_exports_preserve_original_outside_marker(has_roof):
+    ids = scene() if has_roof else np.full_like(scene(), 2)
+    result = placement.automatic(ids)
+    site = result["recommendation"]
+    assert (site is not None) == has_roof
+    raw = io.BytesIO()
+    rgb = np.random.default_rng(0).integers(256, size=(*ids.shape, 3), dtype=np.uint8)
+    Image.fromarray(rgb).save(raw, "PNG")
+    archive, _ = placement.export(result, raw.getvalue(), "zip")
+    with zipfile.ZipFile(io.BytesIO(archive)) as z:
+        assert sorted(z.namelist()) == [
+            "antenna-placement.csv",
+            "antenna-placement.json",
+            "antenna-placement.png",
+        ]
+        for kind in ("png", "csv", "json"):
+            data, _ = placement.export(result, raw.getvalue(), kind)
+            assert data == z.read("antenna-placement." + kind)
+        assert json.loads(z.read("antenna-placement.json")) == result
+        reader = csv.DictReader(io.StringIO(z.read("antenna-placement.csv").decode()))
+        rows = list(reader)
+        assert len(rows) == int(has_roof)
+        removed = {"distance_margin_pct", "d_max_px", "effective_radius_px", "overlay"}
+        for fields in (reader.fieldnames, site or {}, result["geometry"]):
+            assert removed.isdisjoint(fields)
+        with Image.open(io.BytesIO(z.read("antenna-placement.png"))) as image:
+            changed = np.any(np.asarray(image) != rgb, axis=2)
+            if site:
+                x, y = site["x"], site["y"]
+                assert (int(rows[0]["x"]), int(rows[0]["y"])) == (x, y)
+                assert changed[y, x]
+                changed[y - 5:y + 6, x - 5:x + 6] = False
+            assert not changed.any()
