@@ -38,6 +38,11 @@ def test_final_diagram_is_valid_xml(relative_path: str) -> None:
             "Results and Evaluation",
         ]
         assert all(phase in labels for phase in phases)
+        workflow_text = " ".join(re.sub(r"<[^>]*>", " ", s) for s in labels)
+        assert "Recommend one rooftop antenna site" in workflow_text
+        assert svg.get("viewBox") == "0 0 1456 796"
+        assert "shadow" not in workflow_text.lower()
+        assert "shadow" not in "".join(svg.itertext()).lower()
     rendered = "".join("".join(svg.itertext()).split())
     for label in labels:
         text = "".join(re.sub(r"<[^>]*>", "", label).split())

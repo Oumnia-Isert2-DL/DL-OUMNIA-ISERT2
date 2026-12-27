@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0.6
+# 5G Planning Studio V3.0.7
 
 Studio runs segmentation Model V2.1 locally. The analysis tools reuse one native prediction. [Current screenshots](../README.md#what-the-application-does)
 
@@ -170,9 +170,11 @@ Epoch 23 is the selected checkpoint. Original observations end at 34, epoch 35 i
 
 ## Original diagrams
 
-The Model architecture and Segmentation workflow tabs read the two original Draw.io XML files. The bundled SVGs were rendered by decoding the original mxGraph model with the official diagrams.net viewer, preserving labels, edges and layout. An additional tab displays the original published VS Code/GitHub/Colab toolchain SVG. The archive has no editable XML for this third diagram. The app serves all three offline. [Architecture XML](../docs/diagrams/VGGNET%20Architecture.xml) · [Workflow XML](../docs/diagrams/Segmentation_Workflow.drawio.xml) · [Toolchain SVG](../docs/diagrams/workflow-preview.svg)
+In **Architecture → Segmentation workflow**, Studio V3.0.7 displays the [English SVG](assets/workflow.svg) at its native 1456 × 796 dimensions. The planning branches show weighted obstacle density, line of sight and one rooftop recommendation. **Original XML** downloads the [editable Draw.io source](../docs/diagrams/Segmentation_Workflow.drawio.xml). **Download SVG** saves the same vector file used by the viewer. Keep these two files together when updating the workflow.
 
-To reproduce the two renderings with an existing official viewer bundle and Edge, run `node app/frontend/render-diagrams.cjs C:/path/to/viewer-static.min.js`. The bundle used here had SHA-256 `fa771ed674e879aaea50a9fe3fb5133c1be084c3943e8186313d28734b84ddce`. The offline viewer serves the generated SVGs directly and offers both source and rendered downloads.
+The [model architecture](../docs/diagrams/VGGNET%20Architecture.xml) retains its original diagrams.net rendering. The [development toolchain](../docs/diagrams/workflow-preview.svg) is a separate SVG-only archive. All three diagrams work offline.
+
+The historical renderer `app/frontend/render-diagrams.cjs` regenerates both previews using Edge and the diagrams.net viewer bundle (SHA-256 `fa771ed674e879aaea50a9fe3fb5133c1be084c3943e8186313d28734b84ddce`). Running it overwrites the supplied workflow SVG. No regeneration is needed to build or run Studio.
 
 ## Implementation and extension point
 

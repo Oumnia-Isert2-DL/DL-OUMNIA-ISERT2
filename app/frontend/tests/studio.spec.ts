@@ -616,7 +616,14 @@ test("seven local pages and real upload through export", async ({
     await page.getByRole("button", { name: "Fit to screen" }).click();
     const download = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download SVG" }).click();
-    expect((await download).suggestedFilename()).toMatch(/\.svg$/);
+    const svg = await download;
+    expect(svg.suggestedFilename()).toMatch(/\.svg$/);
+    if (slug === "workflow") {
+      expect(svg.suggestedFilename()).toBe("workflow.svg");
+      expect(readFileSync(await svg.path())).toEqual(
+        readFileSync(resolve("../assets/workflow.svg")),
+      );
+    }
     if (slug !== "toolchain") {
       const source =
         slug === "architecture"

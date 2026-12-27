@@ -68,7 +68,7 @@ def main():
     assert (
         health["available"]
         and health["model_loads"] == 1
-        and health["app_version"] == "V3.0.6"
+        and health["app_version"] == "V3.0.7"
     )
     print(
         health,

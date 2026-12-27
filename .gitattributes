@@ -2,8 +2,9 @@ dataset/Potsdam_Dataset/potsdamRGB/**/*.png filter=lfs diff=lfs merge=lfs -text
 models/releases/v1/*.pt filter=lfs diff=lfs merge=lfs -text
 
 models/releases/v2.1/best.pt filter=lfs diff=lfs merge=lfs -text
-# Keep downloadable Draw.io sources byte-identical on Windows and Linux.
+# Keep downloadable diagram sources and the workflow preview byte-identical on Windows and Linux.
 docs/diagrams/*.xml -text
+app/assets/workflow.svg -text
 # Preserve archived evidence byte-for-byte across Windows and Linux checkouts.
 experiments/*/test/* -text
 experiments/v2.1/colab-through-34/* -text

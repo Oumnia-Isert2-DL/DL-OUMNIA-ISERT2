@@ -1,4 +1,4 @@
-# 5G Planning Studio V3.0.6
+# 5G Planning Studio V3.0.7
 
 **Aerial image segmentation for 5G network planning**
 
@@ -8,7 +8,7 @@ This project classifies aerial RGB imagery into buildings, vegetation and paved 
 
 ![Project workflow from development through training, evaluation and model release](docs/diagrams/workflow-preview.svg)
 
-[Editable segmentation workflow](docs/diagrams/Segmentation_Workflow.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
+[Segmentation workflow preview](app/assets/workflow.svg) · [Editable segmentation workflow](docs/diagrams/Segmentation_Workflow.drawio.xml) · [Architecture diagram](docs/diagrams/VGGNET%20Architecture.xml)
 
 [V3.0.2 engine evaluation](app/GEOSPATIAL.md) · [Studio verification](app/VERIFICATION.md)
 
@@ -36,7 +36,7 @@ Studio starts in dark mode. The sun and moon toggle saves the theme in your brow
 | [Line of Sight](app/screenshots/v305-los.png) | Select an observer, inspect individual rays and identify the first blocking surface using adjustable assumed building, mount and receiver heights. |
 | [Antenna Placement](app/screenshots/v306-placement.png) | Find the eligible roof pixel nearest the paved-area barycenter, inspect its position on the original image and export PNG, CSV, JSON or ZIP. |
 | [Analytics](app/screenshots/v305-analytics.png) | Inspect release metrics, loss, Validation mIoU, learning rates and Test confusion matrices in one dashboard. |
-| [Architecture](app/screenshots/v305-architecture.png) | Explore the archived network, workflow and toolchain diagrams and download the original Draw.io sources. |
+| [Architecture](app/screenshots/v305-architecture.png) | Explore the network, segmentation workflow and development toolchain diagrams and download the original Draw.io sources. |
 
 ![One recommended rooftop marked on the original Potsdam image](app/screenshots/v306-placement.png)
 

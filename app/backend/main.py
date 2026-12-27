@@ -40,7 +40,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="5G Planning Studio",
-    version="3.0.6",
+    version="3.0.7",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
