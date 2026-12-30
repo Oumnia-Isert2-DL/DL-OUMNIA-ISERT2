@@ -44,7 +44,6 @@ def main():
         ax.legend(loc="upper center", bbox_to_anchor=(.5, -.17), ncols=2, frameon=False)
         dest = out / f"{name}.svg"
         fig.savefig(dest, metadata={"Date": None})
-        # Keep generated SVG path coordinates clean in Git diffs.
         lines = dest.read_bytes().splitlines()
         dest.write_bytes(b"\n".join(line.rstrip() for line in lines) + b"\n")
         plt.close(fig)

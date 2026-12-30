@@ -1,8 +1,8 @@
 # 5G Planning Studio V3.0.7
 
-Studio runs segmentation Model V2.1 locally. The analysis tools reuse one native prediction. [Current screenshots](../README.md#what-the-application-does)
+Studio runs segmentation Model V2.1 locally. The analysis tools reuse one native prediction. [Current screenshots](../README.md#studio)
 
-LoS and placement reuse one segmentation. LoS traces geometric rays. Placement marks one eligible rooftop near the paved-area barycenter on the original image. [Earlier geospatial evaluation](GEOSPATIAL.md) · [Historical verification](VERIFICATION.md)
+LoS and placement reuse one segmentation. LoS traces geometric rays. Placement marks one eligible rooftop near the paved-area barycenter on the original image. [Earlier geospatial evaluation](archive/geospatial.md) · [Historical verification](archive/verification.md)
 
 ## Docker deployment
 
@@ -59,8 +59,8 @@ Open [5G Planning Studio](http://127.0.0.1:8769). The launcher builds the fronte
 3. Use **Compare** to pan the original and prediction together. **Mask** shows class boundaries. **1:1** switches to native pixel size. Adjust class visibility or opacity for the overlay.
 4. Inspect the per-class pixel counts. Download individual exports or **Download all (.zip)**. Reset the workspace to discard the active image and prediction.
 5. Choose **Analyze Obstacle Density** to inspect or export zones from the same prediction.
-6. Open **Line of Sight**. Choose the three heights, select a paved pixel or roof, then click a target. Editing the building height automatically updates the map and selected ray. Use **Recalculate** after changing the mount or receiver. [Example](screenshots/v305-los.png)
-7. Open **Antenna Placement** and select **Run placement**. Inspect the [single rooftop marker](screenshots/v306-placement.png) and its coordinates or download the result.
+6. Open **Line of Sight**. Choose the three heights, select a paved pixel or roof, then click a target. Editing the building height automatically updates the map and selected ray. Use **Recalculate** after changing the mount or receiver. [Example](screenshots/line_of_sight.png)
+7. Open **Antenna Placement** and select **Run placement**. Inspect the [single rooftop marker](screenshots/antenna_placement.png) and its coordinates or download the result.
 8. Open **Analytics** and **Architecture** for training and Test evidence and the original project diagrams.
 
 Studio defaults to dark mode. Use the sun or moon in the header to switch themes. The browser stores the preference locally. Map colors are identical in both themes.
@@ -103,7 +103,7 @@ HTTP 409 signals an operation in progress or a requested result that is not read
 
 Select a preset or custom grid size (8–1024 px). Blocks start at the top left and include every original pixel exactly once. For each cell, the weighted index is 100 × (wb Nb + wv Nv + wp Np) / N. Default weights are 1.0 for buildings, 0.4 for vegetation and 0.0 for paving. Raw obstacle occupancy remains 100 × (Nb + Nv) / N. Global indices use the original class totals. Partial boundary cells contribute their actual pixel count. These coefficients are engineering heuristics. Vegetation includes both grass and trees.
 
-The [density dashboard](screenshots/v305-density.png) shows global indices, the heatmap and selected zone. Detailed grid statistics remain in the exports.
+The [density dashboard](screenshots/obstacle_density.png) shows global indices, the heatmap and selected zone. Detailed grid statistics remain in the exports.
 
 Density requests accept `size`, `low`, `mid`, `high`, `wb`, `wv` and `wp`. Require 0 ≤ wp ≤ wv ≤ wb ≤ 1. The default classification cutoffs are 25%, 50% and 75% of the weighted index. Each cutoff belongs to the higher category. Cell IDs are row-major. Coordinates start at zero and exclude the right and bottom edges. Schema version 2 exports coefficients, raw occupancy, weighted and class-specific statistics, bounds and provenance. The ZIP includes five native heatmaps, the overlay, CSV and JSON. Overlay controls are `mode`, `opacity`, `lines` and `line_opacity`.
 
@@ -160,7 +160,7 @@ Both features use a filtered copy. A suppressed vehicle does not add paved servi
 
 ## Historical measured-elevation result
 
-The [V3.0.3 release](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/tree/app-v3.0.3) used the aligned Potsdam 6_10 DSM/nDSM, initial host relaxation and **100 × [0.75 L + 0.25 (1 − D)]** scoring. Its [recorded recommendation](screenshots/placement.png) was (161, 252), 171 of 201 clear rays (85.07%) and 77.68/100. The reference file, importer, legacy `placement.evaluate` and regression check remain available for reproduction. The current placement objective is distance alone.
+The [V3.0.3 release](https://github.com/Oumnia-Isert2-DL/DL-OUMNIA-ISERT2/tree/app-v3.0.3) used the aligned Potsdam 6_10 DSM/nDSM, initial host relaxation and **100 × [0.75 L + 0.25 (1 − D)]** scoring. Its [recorded recommendation](archive/screenshots/placement.png) was (161, 252), 171 of 201 clear rays (85.07%) and 77.68/100. The reference file, importer, legacy `placement.evaluate` and regression check remain available for reproduction. The current placement objective is distance alone.
 
 ## Analytics
 
@@ -181,7 +181,8 @@ The historical renderer `app/frontend/render-diagrams.cjs` regenerates both prev
 ```text
 Start-Studio.ps1
 app/
-  README.md, VERIFICATION.md, requirements.txt
+  README.md, requirements.txt
+  archive/                 historical tests, geospatial studies and superseded screenshots
   assets/                  demo imagery, rendered diagrams, V1 checkpoint history
   backend/
     inference.py           release verification, active scene, prediction and exports
@@ -204,7 +205,7 @@ app/
       pages/               seven application pages
     tests/studio.spec.ts
   tests/                   release, inference, HTTP and export acceptance tests
-  screenshots/             browser captures of all pages, dashboard views and original diagrams
+  screenshots/             reference captures of the current workspaces
 ```
 
 The inference adapter calls the release's `segmentation.evaluation.load_best` and `predict`, and `segmentation.image_viewer.stitch`. Its canonical result is the native-resolution class-index array. The density service consumes these IDs directly. Future planning modules can consume the versioned grid metadata and raw mask with their source provenance. Presentation layers and export styling are separate.
@@ -217,4 +218,4 @@ After editing frontend sources, run `npm.cmd --prefix app/frontend run build` an
 
 Alternative architecture comparison was not implemented. The dashboard compares published results for the same model family.
 
-For acceptance commands, screenshots, measured CPU timings and working-set observations, see the [verification record](VERIFICATION.md).
+See the [verification guide](../docs/verification.md) for current test commands. The [historical record](archive/verification.md) preserves earlier screenshots, timings and memory observations.

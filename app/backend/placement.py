@@ -238,8 +238,6 @@ def find_best(mask, cores, seeds, geometry=None, *, engine=None):
         if not assessed:
             return
         clear = outcomes.count(CLEAR)
-        # Rank by the same clear fraction used for scoring. Prefer better
-        # support in an exact tie, then deterministic row and column order.
         key = (-clear / assessed, -assessed, y, x)
         if label not in leaders or key < leaders[label]:
             leaders[label] = key

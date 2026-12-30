@@ -1,6 +1,6 @@
 # VGG16-BN U-Net for Potsdam
 
-The network consumes the existing ImageNet-normalized RGB crops and returns three raw logit planes. Target IDs follow the [data preparation contract](data_preparation.md). Buildings are blue (0), trees and low vegetation green (1), and impervious roads and paving gray (2). Target 255 is ignored.
+The network consumes the existing ImageNet-normalized RGB crops and returns three raw logit planes. Target IDs follow the [data preparation contract](../data_preparation.md). Buildings are blue (0), trees and low vegetation green (1), and impervious roads and paving gray (2). Target 255 is ignored.
 
 ## Architecture and pretraining
 
@@ -27,7 +27,7 @@ Each decoder stage upsamples with a biased 2 × 2 stride-2 transposed convolutio
 | Decoder and head | 3,832,259 | Trainable |
 | Total | 18,555,395 | |
 
-**Academic requirement to resolve before full training.** The encoder was pretrained for ImageNet classification. The decoder and segmentation head are newly initialized. A strict requirement for segmentation-pretrained weights remains open and needs a decision from the project supervisor.
+**Scope of pretraining.** V1 starts with an encoder pretrained for ImageNet classification. The decoder and segmentation head start from newly initialized weights. V2.1 starts from the complete V1 segmentation model. See the [training record](optimized_finetuning.md).
 
 ## Run configuration
 

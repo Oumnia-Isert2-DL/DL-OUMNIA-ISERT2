@@ -20,7 +20,6 @@ def create_app():
     from data_pipeline.labels import CLASS_NAMES
 
     rgb, ids = synthetic()
-    # A third roof provides an off-axis obstacle.
     ids[48:65, 145:168] = 0
     rgb[48:65, 145:168] = [166, 99, 77]
     image = studio.install(png(Image.fromarray(rgb)), "synthetic-roofs.png")

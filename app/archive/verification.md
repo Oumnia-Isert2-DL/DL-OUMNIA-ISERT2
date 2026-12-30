@@ -1,6 +1,8 @@
 # 5G Planning Studio V3.0.2 verification
 
-[Shadow and viewshed comparison](GEOSPATIAL.md)
+> Historical experiment. See the [current Studio guide](../README.md) for the active pages and planning assumptions.
+
+[Shadow and viewshed comparison](geospatial.md)
 
 ## Final screenshots
 
@@ -28,7 +30,7 @@ The isolated synthetic fixture has two known shadow-bearing roofs. The browser f
 
 **Potsdam reference check.** The [ISPRS Potsdam benchmark](https://www.isprs.org/resources/datasets/benchmarks/UrbanSemLab/2d-sem-label-potsdam.aspx) describes the DSM and automatically normalized DSM. The [official data archive](https://isprs.org/resources/datasets/benchmarks/UrbanSemLab/default.aspx) includes both. The source 6_10 RGB tile and its normalized DSM JPEG each measure 6,000 × 6,000. The source world file gives +0.05 and −0.05 m per column and row with no rotation. The crop starting at column 1,536 and row 3,584 matched every RGB value of the 512 × 512 demo.
 
-The official normalization archive's README identifies the LAZ as the original DSM and specifies 0.1 m per nDSM intensity unit with clipping at 25.5 m. The selected `ownapproach` raster uses the nearest classified ground point. Its maximum in the crop was 21.9 m. The DSM point at local (x, y) maps to column 1536 + x and row 3584 + y. Its expected pixel center in metres is (366976.525 + 0.05 × column, 5807362.575 − 0.05 × row). All 262,144 LAZ samples matched within 0.005001 m per axis, allowing for centimetre quantization. The [importer](prepare_elevation.py) and [runtime checks](backend/elevation.py) pin the data and decoded RGB fingerprints.
+The official normalization archive's README identifies the LAZ as the original DSM and specifies 0.1 m per nDSM intensity unit with clipping at 25.5 m. The selected `ownapproach` raster uses the nearest classified ground point. Its maximum in the crop was 21.9 m. The DSM point at local (x, y) maps to column 1536 + x and row 3584 + y. Its expected pixel center in metres is (366976.525 + 0.05 × column, 5807362.575 − 0.05 × row). All 262,144 LAZ samples matched within 0.005001 m per axis, allowing for centimetre quantization. The [importer](../prepare_elevation.py) and [runtime checks](../backend/elevation.py) pin the data and decoded RGB fingerprints.
 
 **Real shadow accuracy remains unverified.** The Potsdam training demo had 0 evaluable and 11 non-evaluable building components. No solar input, assumed height or annotation filled the missing estimates. The verified elevation pair independently supports metric LoS.
 
@@ -56,7 +58,7 @@ At the former site (60, 319), 71 of 87 blocked samples followed apparent height 
 | (325, 418) | Predicted vegetation on a vehicle at (323, 417), 34.65 m versus 33.33 m. |
 | (356, 418) | A second fragment at (334, 410), 34.83 m versus 34.57 m. |
 
-The shared tracer now checks roof continuity, supported interior transitions and mixed transient objects on the analysis copy. See [the assumptions](README.md#antenna-placement). The original segmentation and DSM are preserved.
+The shared tracer now checks roof continuity, supported interior transitions and mixed transient objects on the analysis copy. See [the assumptions](../README.md#antenna-placement). The original segmentation and DSM are preserved.
 
 ### Remaining red bands at the selected site
 
@@ -99,7 +101,7 @@ On the 512 × 512 image the reconstructed mask had 109,934 building, 26,738 vege
 
 ## Reproduce
 
-Start the [Windows launcher](README.md) from the repository root. Use a disposable scene on port 8769 because the live HTTP tests replace the image. Playwright launches a separate local server. For a custom launcher port, set `$env:STUDIO_TEST_PORT` to that port before the live tests. Install the [reference cache](README.md#automatic-placement-and-verified-elevation) for the real DSM path. With no cache the tests exercise the fallback.
+Start the [Windows launcher](../README.md) from the repository root. Use a disposable scene on port 8769 because the live HTTP tests replace the image. Playwright launches a separate local server. For a custom launcher port, set `$env:STUDIO_TEST_PORT` to that port before the live tests. Install the [reference cache](../README.md#historical-measured-elevation-result) for the real DSM path. With no cache the tests exercise the fallback.
 
 ```powershell
 .\.venv\Scripts\python -m pytest -q app/tests/test_heights.py app/tests/test_placement.py app/tests/test_los.py app/tests/test_density.py app/tests/test_services.py

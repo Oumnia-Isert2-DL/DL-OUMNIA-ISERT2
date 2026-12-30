@@ -94,8 +94,6 @@ def analyze(ids, x, y, radius, step, geometry=None):
             "Ray budget exceeded. Increase the sampling step or reduce the radius."
         )
     engine = Visibility(ids, geometry)
-    # Preserve the original sample population for all counts. Extra scoring
-    # targets must not punch isolated pixels into the regular display grid.
     outdoor = ids[y, x] == 0
     out = engine.image(x, y, radius, outdoor)
     display = engine.display(out, x, y, radius, outdoor)

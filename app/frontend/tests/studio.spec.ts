@@ -55,7 +55,7 @@ test("seven local pages and real upload through export", async ({
     });
     await page.screenshot({
       path: resolve(
-        process.env.STUDIO_SCREENSHOTS || "../screenshots",
+        process.env.STUDIO_SCREENSHOTS || "test-results/screenshots",
         name + ".png",
       ),
       fullPage: [

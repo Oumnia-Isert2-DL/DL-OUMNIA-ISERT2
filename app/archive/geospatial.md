@@ -1,6 +1,8 @@
 # Studio V3.0.2 geospatial evaluation
 
-Neither candidate engine qualified for production. Both were evaluated outside the release tree. Studio requires its existing V2.1 weights. It needs no benchmark packages, shadow checkpoint, private images or elevation download. Reuse the existing CPU installation and the [optional verified cache](README.md#automatic-placement-and-verified-elevation).
+> Historical experiment. See the [current Studio guide](../README.md) for the active pages and planning assumptions.
+
+Neither candidate engine qualified for production. Both were evaluated outside the release tree. Studio requires its existing V2.1 weights. It needs no benchmark packages, shadow checkpoint, private images or elevation download. Reuse the existing CPU installation and the [optional verified cache](../README.md#historical-measured-elevation-result).
 
 ## S-EO shadow detection
 
@@ -23,13 +25,13 @@ The S-EO masks contained zero foreground pixels before semantic filtering. A pro
 
 **Manual review.** The diagonal pavement and roof frontage in Potsdam offer no convincing pair of complete, independent shadow endpoints. The divided roadway near (454, 378) in Casablanca is dark pavement. On the second external image, the dark patch around (390, 192) belongs to a tree, while the wedge behind the lower roof near (590, 850) is a plausible building shadow. Both probes were classified as vegetation by segmentation. Neither qualifies as open ground for an attached-shadow measurement. A dark area near (1085, 825) merges with the right boundary and has no secure roof-specific endpoint. No real association was accepted by either pipeline, so these cases cannot establish real-world accuracy or improved precision.
 
-The [controlled fixture](tests/browser_fixture.py) supplied two unambiguous attached shadows of 30 and 15 px. Studio recovered both lengths and relative indices 100 and 50. S-EO accepted neither. Both pipelines rejected the clipped, vegetation-overlap, detached dark patch and uniform variants. Rejected roofs stay in the CSV and JSON audit only. The production estimate remains relative within one image and cannot supply metric visibility heights.
+The [controlled fixture](../tests/browser_fixture.py) supplied two unambiguous attached shadows of 30 and 15 px. Studio recovered both lengths and relative indices 100 and 50. S-EO accepted neither. Both pipelines rejected the clipped, vegetation-overlap, detached dark patch and uniform variants. Rejected roofs stay in the CSV and JSON audit only. The production estimate remains relative within one image and cannot supply metric visibility heights.
 
 ## GDAL viewshed
 
 The [GDAL documentation](https://gdal.org/en/stable/programs/gdal_viewshed.html) specifies height offsets above the input raster for both endpoints. It warns that input NoData receives no special handling. The comparison used the GDAL 3.9.3 C API from Rasterio 1.4.3 on Windows, in an isolated benchmark environment. Settings were GVM_Edge, normal binary output, curvature coefficient 0, unlimited distance and no resampling. The same full-resolution V2.1 mask and transient suppression were used for both engines.
 
-**Alignment.** The [verified importer](prepare_elevation.py) checks the LAZ grid against RGB pixel centers within 0.005001 m, converts centimetres and decimetres, and verifies the exact 512 × 512 crop. For the benchmark we assigned the Potsdam projected grid ETRS89 / UTM 33N (EPSG:25833) as a working CRS. The cache contains no independent datum tag. No reprojection was performed. The top-left pixel corner is (367053.30, 5807183.40) m, with 0.05 m columns and −0.05 m rows. Input and output transforms, dimensions and projected CRS matched. Pixel (161, 252) round-tripped at (367061.375, 5807170.775) m, approximately 13.04605° E, 52.39861° N.
+**Alignment.** The [verified importer](../prepare_elevation.py) checks the LAZ grid against RGB pixel centers within 0.005001 m, converts centimetres and decimetres, and verifies the exact 512 × 512 crop. For the benchmark we assigned the Potsdam projected grid ETRS89 / UTM 33N (EPSG:25833) as a working CRS. The cache contains no independent datum tag. No reprojection was performed. The top-left pixel corner is (367053.30, 5807183.40) m, with 0.05 m columns and −0.05 m rows. Input and output transforms, dimensions and projected CRS matched. Pixel (161, 252) round-tripped at (367061.375, 5807170.775) m, approximately 13.04605° E, 52.39861° N.
 
 Both runs started 10 m above the 46.44 m roof surface, giving Tx = 56.44 m. The effective GDAL surface used the verified DSM on permanent obstacles and Studio's terrain on paving. Only paved endpoints were compared on Potsdam, so +1.5 m measured from the target ground in both engines. Including canopy endpoints would put GDAL receivers above foliage. Studio ignores pavement and the initial host segment as blockers. GDAL can still obstruct on the host and terrain and propagates a raster horizon instead of tracing each touched cell.
 

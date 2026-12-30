@@ -140,7 +140,7 @@ def test_checkpoint_restores_rng_and_continuation_without_overwriting_policy(tmp
     draws = (random.random(), np.random.rand(), torch.rand(4))
     train_step(model, opt, x, y)
     expected = copy.deepcopy(model.state_dict())
-    train.configure(config)  # Same order as a new process: configure, then restore.
+    train.configure(config)
     assert train.restore(tmp_path, model, opt, config, {}) == (history, 1)
     assert_mode(mode)
     assert random.random() == draws[0] and np.random.rand() == draws[1]
@@ -225,7 +225,7 @@ def test_notebook_subprocess_passes_benchmark_policy_and_resume(tmp_path, cell_d
     class Process:
         def __init__(self, command, **kwargs):
             calls.append((command, json.loads(Path(command[command.index("--config") + 1]).read_text())))
-            assert kwargs["stderr"] == subprocess.STDOUT  # Warnings stay visible.
+            assert kwargs["stderr"] == subprocess.STDOUT
             self.stdout = iter(["operation warning\n"])
             self.returncode = 0
 
@@ -285,7 +285,7 @@ def test_cuda_cross_entropy_with_valid_and_ignored_pixels():
 def test_cuda_real_vgg_unet_optimizer_step():
     config = config_for(device="cuda")
     train.configure(config)
-    model = VGGUNet(weights=None).cuda().train()  # Real architecture, no download.
+    model = VGGUNet(weights=None).cuda().train()
     optimizer = train.make_optimizer(model, config)
     before = model.head.weight.detach().clone()
     x = torch.randn(1, 3, 128, 128)

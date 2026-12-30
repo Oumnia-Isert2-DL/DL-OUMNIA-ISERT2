@@ -107,7 +107,6 @@ def test_notebook_compiles_with_manual_launches(training_cells, cell_defining):
         ("Start new GPU training", "start_new"), ("Resume saved GPU training", "resume_saved")
     ])
     buttons = cell_defining("launch_button")
-    # Exercise the registration with a stand-in for the frontend click event.
     from unittest.mock import MagicMock
 
     button, action = MagicMock(), MagicMock()

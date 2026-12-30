@@ -134,7 +134,6 @@ function Workspace({ state, geometry }: { state: Status; geometry: string }) {
     }
   }
   // Changing the roof height also changes obstacles for a ground observer.
-  // Wait for a valid, settled edit and keep the selected ray in sync.
   const buildingChanged =
     !!geometry &&
     !!analysis &&

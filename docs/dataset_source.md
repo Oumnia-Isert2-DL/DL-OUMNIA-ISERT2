@@ -33,14 +33,8 @@ This selects the dataset subset at a fixed revision, rather than downloading eve
 
 If the data is already present on this computer, keep it in place; these commands are for collaborators or another machine. Downloading requires an internet connection and enough free disk space.
 
-## Storage decision
+## Repository storage and evaluation
 
-The dataset is excluded using `/dataset/` in `.gitignore`. It remains available locally for later development. The first push contains project documentation and Git configuration files only.
+Git LFS tracks the 10,944 PNGs under `dataset/Potsdam_Dataset/potsdamRGB/`. The Hugging Face download above is an alternative to materializing the LFS files. Use only one source in a given checkout. Keep caches local and check the upstream terms before redistributing imagery.
 
-No PNG exceeds 1 MiB, but thousands of binary files would add about 2.35 GB before Git packing. GitHub recommends repositories ideally stay under 1 GB and strongly recommends under 5 GB. Regular Git warns above 50 MiB per file and blocks files above 100 MiB: [GitHub limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github).
-
-If hosting a dataset copy in GitHub becomes necessary, review upstream redistribution terms and the repository owner's LFS allowance first, then track dataset PNGs with [Git LFS](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage) before adding them. Do not add the existing download cache.
-
-## Evaluation note
-
-Only `train` and `val` splits are present locally. A held-out test strategy, class mapping, and any grouping needed to avoid spatial overlap between evaluation splits remain future work. No class mapping or performance claim is established by this initial setup.
+The original folders indicate storage only. The [fixed manifest](../configs/data/splits.json) assigns scenes to training, validation, test and buffer groups. See [preparation](data_preparation.md) for the mapping and overlap rules.

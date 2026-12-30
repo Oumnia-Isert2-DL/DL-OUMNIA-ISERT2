@@ -1,4 +1,3 @@
-// One-time render from the official diagrams.net viewer bundle, supplied as argv[2].
 const { chromium } = require("playwright");
 const fs = require("node:fs"),
   path = require("node:path");

@@ -1,6 +1,6 @@
 # V2.1 Colab runbook
 
-This experiment starts once from `models/releases/v1/best.pt`. The trainer verifies the release checksum and split manifest, copies every encoder, decoder and head tensor, and creates fresh AdamW, scheduler and AMP scaler state. The previous V2 run peaked at 77.8679% Validation mIoU in epoch 8. The released V1 benchmark is 78.7675%. The completed experiment selected epoch 23. The preserved training evidence and final Test results are in the [release audit](release_audit.md). The steps below describe the original Colab workflow.
+This experiment starts once from `models/releases/v1/best.pt`. The trainer verifies the release checksum and split manifest, copies every encoder, decoder and head tensor, and creates fresh AdamW, scheduler and AMP scaler state. The previous V2 run peaked at 77.8679% Validation mIoU in epoch 8. The released V1 benchmark is 78.7675%. The completed experiment selected epoch 23. The preserved training evidence and final Test results are in the [release audit](../release_audit.md). The steps below describe the original Colab workflow.
 
 ## Launch the single experiment
 

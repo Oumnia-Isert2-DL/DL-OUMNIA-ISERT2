@@ -207,7 +207,7 @@ def test_automatic_barycenter_matches_exhaustive_distances():
     assert np.array_equal(original, ids)
     assert "map" not in result
     assert "overlay" not in result["geometry"]
-    assert (x, y) == (39, 33)  # V3.0.5 reference site
+    assert (x, y) == (39, 33)
 
 
 def test_barycenter_fallback_clearance_and_stable_ties():

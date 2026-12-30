@@ -102,7 +102,6 @@ def test_bad_files_are_reported_and_not_pulled(tmp_path, failure):
 def test_missing_files_ambiguous_stems_and_dimensions(tmp_path):
     image, mask = save_pair(tmp_path)
     Image.new("L", (1, 2)).save(mask)
-    # An extra image with no mask and an extra mask with no image.
     image.with_name("extra.png").write_bytes(image.read_bytes())
     mask.with_name("orphan.png").write_bytes(mask.read_bytes())
     result = audit_dataset(tmp_path)
